@@ -2,9 +2,8 @@
 
 هاد الريبو فيه واجهة الـ API لتطبيق استعارة الكتب، وفيه كمان لوحة تحكم صاحب المكتبة (Blade).
 
-- **عقد الـ API:** [`docs/api/openapi.yaml`](docs/api/openapi.yaml) هو المرجع، و[`docs/api/API.md`](docs/api/API.md) بيشرحه بالعربي.
-- **التوثيق المقروء:** `http://127.0.0.1:8000/docs` محلياً، و`https://<server>/docs` على السيرفر.
-- **طريقة الشغل بالفريق:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- **توثيق الـ API (بالعربي):** [`docs/api/API.md`](docs/api/API.md)، وهو نفسه على https://library.almanarsoft.com/docs/
+- **كيف نشتغل سوا:** [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
 ## التشغيل محلياً
 
@@ -25,11 +24,9 @@ php artisan serve          # http://127.0.0.1:8000
 
 | الأمر | شو بيعمل |
 |---|---|
-| `php artisan test` | يشغّل الاختبارات |
-| `vendor/bin/pint` | يرتّب الكود (والـ CI بيفحصه) |
-| `npm run docs:lint` | يفحص `openapi.yaml` |
-| `npm run docs:build` | يبني صفحة `/docs` من العقد |
-| `npm run docs:mock` | سيرفر وهمي من العقد على المنفذ 4010، لفريق الفلاتر |
+| `php artisan test` | بيشغّل الاختبارات |
+| `vendor/bin/pint` | بيرتّب الكود |
+| `npm run docs:build` | بيحدّث صفحة `/docs` من `API.md` |
 
 ## النشر
 أي دمج على `main` بيمرّ على الاختبارات، وإذا نجحت بينزل على سيرفر Hostinger تلقائياً عن طريق SSH من GitHub Actions (`.github/workflows/deploy.yml`). التفاصيل بـ [`docs/DEPLOY.md`](docs/DEPLOY.md).
