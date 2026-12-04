@@ -80,9 +80,12 @@ bash <(curl -fsSL https://raw.githubusercontent.com/AbdulrahmanSarsar/library-ba
 من **Advanced ← Cron Jobs**، اختار **Custom**، وضيف هالأمرين، كل واحد بيشتغل كل دقيقة (`* * * * *`):
 
 ```
-/usr/bin/php /home/u123456789/domains/api.yourdomain.com/laravel/artisan schedule:run
-/usr/bin/php /home/u123456789/domains/api.yourdomain.com/laravel/artisan queue:work --stop-when-empty --max-time=50
+/opt/alt/php83/usr/bin/php /home/u123456789/domains/api.yourdomain.com/laravel/artisan schedule:run
+/opt/alt/php83/usr/bin/php /home/u123456789/domains/api.yourdomain.com/laravel/artisan queue:work --stop-when-empty --max-time=50
 ```
+
+> على Hostinger، أمر `php` العادي بسطر الأوامر ممكن يكون نسخته أقدم من نسخة الموقع (مثلاً 8.2 والموقع 8.3). مشان هيك الـ cron بيستخدم مسار PHP 8.3 بشكل صريح. لتعرف المسار الصح عندك، شغّل:
+> `cd ~/domains/<domain>/laravel && bash scripts/release.sh php-path`
 
 ---
 
