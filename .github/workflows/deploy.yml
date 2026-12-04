@@ -17,6 +17,8 @@ jobs:
 
   deploy:
     needs: ci
+    # Skipped until hosting is set up (docs/DEPLOY.md, step 2: the APP_URL variable).
+    if: vars.APP_URL != ''
     runs-on: ubuntu-latest
     environment:
       name: production
