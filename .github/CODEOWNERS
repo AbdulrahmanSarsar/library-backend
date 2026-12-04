@@ -1,0 +1,5 @@
+# Every change needs approval from the repo owner before it can be merged.
+* @OWNER_USERNAME
+
+# The API contract is the agreement with the Flutter team.
+/docs/api/ @OWNER_USERNAME
