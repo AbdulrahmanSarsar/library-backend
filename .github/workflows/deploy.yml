@@ -61,7 +61,7 @@ jobs:
           ssh-keyscan -p ${{ secrets.SSH_PORT }} ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
 
       - name: Maintenance mode on
-        run: $SSH $REMOTE "cd $DEPLOY_PATH && test -f .env && (php artisan down --retry=15 || true)"
+        run: $SSH $REMOTE "cd $DEPLOY_PATH && test -f .env && { [ ! -f scripts/release.sh ] || bash scripts/release.sh down; }"
 
       - name: Copy files (rsync)
         run: |
@@ -72,11 +72,11 @@ jobs:
             ./ "$REMOTE:$DEPLOY_PATH/"
 
       - name: Migrate, cache and go live
-        run: $SSH $REMOTE "cd $DEPLOY_PATH && bash scripts/release.sh"
+        run: $SSH $REMOTE "cd $DEPLOY_PATH && bash scripts/release.sh release"
 
       - name: Bring the site back up if something failed
         if: failure()
-        run: $SSH $REMOTE "cd $DEPLOY_PATH && php artisan up" || true
+        run: $SSH $REMOTE "cd $DEPLOY_PATH && bash scripts/release.sh up" || true
 
       - name: Health check
         run: |
