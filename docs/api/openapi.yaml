@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Library Borrowing API
-  version: 1.0.0
+  version: 1.1.0
   summary: The contract between the Laravel backend and the Flutter app.
   description: |
     **This file is the source of truth.** The backend must return exactly these shapes,
@@ -49,8 +49,6 @@ tags:
     description: The user's favorite books.
   - name: Notifications
     description: In-app notifications.
-  - name: Stats
-    description: Personal borrowing statistics.
   - name: System
     description: Health check for deployment.
 security:
@@ -85,9 +83,8 @@ paths:
       summary: Log in with phone and password (M2)
       security: []
       description: |
-        Rate limited to 5 requests per minute. Admin accounts are refused here
-        (they use the web dashboard) with 403 `code: admin_not_allowed`.
-        Wrong phone or password returns 401 `code: invalid_credentials` with the same message for both.
+        Rate limited to 5 requests per minute.
+        Wrong phone or password (or an admin account) returns 401 `code: invalid_credentials`.
       requestBody:
         required: true
         content:
@@ -100,7 +97,6 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthEnvelope' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
-        '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -108,7 +104,7 @@ paths:
     post:
       tags: [Auth]
       operationId: logout
-      summary: Revoke the current token and clear the FCM token
+      summary: Log out (revokes the current token)
       responses:
         '200': { $ref: '#/components/responses/EmptyOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
@@ -209,24 +205,6 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
-  /profile/fcm-token:
-    put:
-      tags: [Profile]
-      operationId: updateFcmToken
-      summary: Save the device push token (E1)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [fcm_token]
-              properties:
-                fcm_token: { type: string, maxLength: 255 }
-      responses:
-        '200': { $ref: '#/components/responses/EmptyOk' }
-        '401': { $ref: '#/components/responses/Unauthenticated' }
-
   /categories:
     get:
       tags: [Catalog]
@@ -293,7 +271,7 @@ paths:
     get:
       tags: [Catalog]
       operationId: getBook
-      summary: Book details with similar books (B2)
+      summary: Book details (B2)
       parameters:
         - $ref: '#/components/parameters/BookId'
       responses:
@@ -305,7 +283,7 @@ paths:
                 allOf:
                   - $ref: '#/components/schemas/Envelope'
                   - properties:
-                      data: { $ref: '#/components/schemas/BookDetails' }
+                      data: { $ref: '#/components/schemas/Book' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
 
@@ -574,37 +552,6 @@ paths:
         '200': { $ref: '#/components/responses/EmptyOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
-  /stats:
-    get:
-      tags: [Stats]
-      operationId: myStats
-      summary: My borrowing statistics for a period (E4)
-      parameters:
-        - name: from
-          in: query
-          required: true
-          schema: { type: string, format: date }
-        - name: to
-          in: query
-          required: true
-          description: Must be on or after `from`, at most one year later.
-          schema: { type: string, format: date }
-        - name: group_by
-          in: query
-          schema: { type: string, enum: [day, week, month], default: month }
-      responses:
-        '200':
-          description: Statistics.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/Envelope'
-                  - properties:
-                      data: { $ref: '#/components/schemas/Stats' }
-        '401': { $ref: '#/components/responses/Unauthenticated' }
-        '422': { $ref: '#/components/responses/ValidationError' }
-
   /health:
     get:
       tags: [System]
@@ -723,10 +670,7 @@ components:
             errors:
               items.1.return_date: [موعد الإرجاع يجب أن يكون خلال 30 يوماً]
     TooManyRequests:
-      description: Rate limit hit. Retry after the `Retry-After` header (seconds).
-      headers:
-        Retry-After:
-          schema: { type: integer }
+      description: Too many attempts. Try again after a minute.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -749,7 +693,7 @@ components:
         message: { type: string }
         code:
           type: string
-          enum: [unauthenticated, invalid_credentials, admin_not_allowed, forbidden, not_found, validation_failed, insufficient_stock, invalid_transition, too_many_requests, server_error]
+          enum: [unauthenticated, invalid_credentials, forbidden, not_found, validation_failed, insufficient_stock, invalid_transition, too_many_requests, server_error]
         errors:
           type: object
           additionalProperties:
@@ -803,7 +747,6 @@ components:
       properties:
         phone: { type: string, example: '0991234567' }
         password: { type: string }
-        device_name: { type: string, description: 'Optional label for the token, e.g. "Pixel 8".' }
 
     AuthEnvelope:
       allOf:
@@ -910,19 +853,6 @@ components:
         author: { id: 3, name: غسان كنفاني }
         category: { id: 1, name: روايات }
 
-    BookDetails:
-      allOf:
-        - $ref: '#/components/schemas/Book'
-        - type: object
-          required: [isbn, publish_year, similar]
-          properties:
-            isbn: { type: [string, 'null'] }
-            publish_year: { type: [integer, 'null'] }
-            similar:
-              type: array
-              maxItems: 4
-              items: { $ref: '#/components/schemas/Book' }
-
     SearchResult:
       type: object
       required: [categories, books]
@@ -976,13 +906,11 @@ components:
 
     TimelineEntry:
       type: object
-      required: [field, from, to, label, at]
+      required: [status, label, at]
       properties:
-        field: { type: string, enum: [status, payment_status] }
-        from: { type: [string, 'null'] }
-        to: { type: string }
+        status: { $ref: '#/components/schemas/OrderStatusValue' }
         label: { type: string }
-        at: { type: string, format: date-time }
+        at: { type: string, format: date-time, description: 'From orders.created_at, sent_at, received_at.' }
 
     Order:
       type: object
@@ -1039,49 +967,10 @@ components:
       required: [id, type, title, body, order_id, book_id, read_at, created_at]
       properties:
         id: { type: string, format: uuid }
-        type: { type: string, enum: [new_order, status_changed, return_reminder] }
+        type: { type: string, enum: [status_changed, return_reminder] }
         title: { type: string, description: In the user's saved locale. }
         body: { type: string }
         order_id: { type: [integer, 'null'], description: Open the order screen when set. }
         book_id: { type: [integer, 'null'], description: Open the book screen when set. }
         read_at: { type: [string, 'null'], format: date-time }
         created_at: { type: string, format: date-time }
-
-    Stats:
-      type: object
-      required: [period, totals, borrowed_per_period, orders_by_status, top_category]
-      properties:
-        period:
-          type: object
-          required: [from, to, group_by]
-          properties:
-            from: { type: string, format: date }
-            to: { type: string, format: date }
-            group_by: { type: string, enum: [day, week, month] }
-        totals:
-          type: object
-          required: [books_borrowed, orders, total_spent]
-          properties:
-            books_borrowed: { type: integer }
-            orders: { type: integer }
-            total_spent: { type: number }
-        borrowed_per_period:
-          type: array
-          description: One entry per bucket, including empty buckets with count 0.
-          items:
-            type: object
-            required: [period, count]
-            properties:
-              period: { type: string, example: 2026-11 }
-              count: { type: integer }
-        orders_by_status:
-          type: object
-          required: [preparing, sent, received]
-          properties:
-            preparing: { type: integer }
-            sent: { type: integer }
-            received: { type: integer }
-        top_category:
-          oneOf:
-            - $ref: '#/components/schemas/CategoryRef'
-            - type: 'null'
