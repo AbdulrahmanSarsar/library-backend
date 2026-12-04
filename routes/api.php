@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\V1\HealthController;
-use App\Http\Controllers\DeployHookController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -27,6 +26,3 @@ Route::prefix('v1')->group(function () {
         // stats
     });
 });
-
-// Not part of the API contract: post-upload hook for the deploy workflow (see docs/DEPLOY.md).
-Route::post('_deploy', DeployHookController::class)->middleware('throttle:5,1');
