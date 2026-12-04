@@ -15,8 +15,11 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
-    // Short git commit of the deployed build, written to .env by the deploy workflow.
-    'version' => env('APP_VERSION', 'dev'),
+    // Short git commit of the deployed build (the deploy workflow writes it to the VERSION file).
+    'version' => env('APP_VERSION') ?: (is_file(base_path('VERSION')) ? trim(file_get_contents(base_path('VERSION'))) : 'dev'),
+
+    // Secret sent by GitHub Actions to run migrations after an FTP upload (shared hosting has no SSH).
+    'deploy_token' => env('DEPLOY_TOKEN'),
 
     /*
     |--------------------------------------------------------------------------

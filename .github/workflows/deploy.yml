@@ -1,0 +1,83 @@
+name: Deploy
+
+# Every merge into main: run the tests, upload to the cPanel host over FTP,
+# run migrations through the deploy hook, then check /api/v1/health.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}/docs
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Install PHP dependencies (production)
+        run: composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build dashboard assets and API docs
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm run docs:build
+
+      - name: Stamp the version
+        run: echo "${GITHUB_SHA::7}" > VERSION
+
+      - name: Upload to the server (FTP)
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          server-dir: ${{ vars.FTP_SERVER_DIR }}
+          exclude: |
+            **/.git/**
+            **/.github/**
+            **/node_modules/**
+            .env
+            .env.*
+            tests/**
+            storage/logs/**
+            storage/app/**
+            database/*.sqlite
+
+      - name: Run migrations and rebuild caches on the server
+        run: |
+          curl -fsS -X POST "${{ vars.APP_URL }}/api/_deploy" \
+            -H "Accept: application/json" \
+            -H "X-Deploy-Token: ${{ secrets.DEPLOY_TOKEN }}"
+
+      - name: Health check
+        run: |
+          expected="${GITHUB_SHA::7}"
+          for i in 1 2 3 4 5 6; do
+            got=$(curl -fsS "${{ vars.APP_URL }}/api/v1/health" | jq -r '.data.version') || got=""
+            echo "attempt $i: server version '$got', expected '$expected'"
+            [ "$got" = "$expected" ] && exit 0
+            sleep 10
+          done
+          exit 1
