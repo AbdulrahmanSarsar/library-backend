@@ -1,4 +1,4 @@
-# النشر التلقائي على استضافة cPanel
+# النشر التلقائي على Hostinger (SSH)
 
 ## كيف بيمشي النشر
 
@@ -6,80 +6,83 @@
 PR ← موافقة المدير ← Merge على main
         │
         ▼
-GitHub Actions (deploy.yml)
-  1. الاختبارات + فحص العقد (ci.yml)       ← إذا فشلت، بيوقف النشر
-  2. composer install --no-dev + npm run build + بناء /docs
-  3. رفع الملفات اللي تغيّرت بس، عن طريق FTP
-  4. POST /api/_deploy  ← migrate + optimize + storage:link
-  5. GET /api/v1/health ← بيتأكد إن السيرفر عم يشغّل نفس الـ commit
+GitHub Actions (.github/workflows/deploy.yml)
+  1. الاختبارات + فحص العقد (ci.yml)       ← إذا فشلت، ما بيصير نشر
+  2. composer install --no-dev + npm run build + بناء صفحة /docs
+  3. بيحط الموقع بوضع الصيانة (php artisan down)
+  4. rsync عن طريق SSH: بينقل بس الملفات اللي تغيّرت
+  5. scripts/release.sh على السيرفر: migrate + optimize + storage:link + up
+  6. GET /api/v1/health ← بيتأكد إن السيرفر عم يشغّل نفس الـ commit
 ```
 
-الملفات اللي **ما بتنمسّ أبداً** وقت النشر: ملف `.env`، والصور اللي رفعها المستخدمون (`storage/app`)، وملفات اللوغ.
+الملفات اللي **ما بتنمسّ أبداً** وقت النشر: `.env`، ومجلد `storage/` (فيه الصور اللي رفعها المستخدمون واللوغ)، والرابط `public/storage`.
+
+بنية الملفات على السيرفر:
+
+```
+~/domains/api.yourdomain.com/
+├── laravel/          ← المشروع كله (DEPLOY_PATH)
+│   ├── .env
+│   └── public/
+└── public_html  →  laravel/public   (رابط رمزي)
+```
 
 ---
 
 ## الإعداد لمرة وحدة (مدير الريبو)
 
-### ١. على cPanel
+### ١. hPanel
 
-1. **PHP:** من *MultiPHP Manager* أو *Select PHP Version* اختار **8.3 أو أحدث**، وفعّل الإضافات `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `bcmath`, `ctype`, `tokenizer`, `xml`, `curl`.
-2. **قاعدة البيانات:** من *MySQL Databases*:
-   - اعمل قاعدة بيانات، مثلاً `user_library`.
-   - اعمل مستخدم إله كلمة سر قوية.
-   - اربط المستخدم بالقاعدة وعطيه **ALL PRIVILEGES**.
-3. **الدومين:** من *Domains* أو *Subdomains* اعمل `api.yourdomain.com`، وخلّي **Document Root** يكون `library-api/public`.
-   > إذا ما فيك تغيّر الـ Document Root، قلّي لأعطيك ملف `.htaccess` بديل.
-4. **حساب FTP:** من *FTP Accounts* اعمل حساب مخصص، وخلّي مجلده هو مجلد البيت. سجّل اسم السيرفر واسم المستخدم وكلمة السر.
-5. **ملف `.env`:** من *File Manager* افتح المجلد `library-api/`. إذا مو موجود اعمله، واعمل جواه ملف اسمه `.env`:
+1. **الدومين:** إذا بدك دومين فرعي، روح على **Domains ← Subdomains** واعمل `api.yourdomain.com`.
+2. **PHP:** من **Advanced ← PHP Configuration** للدومين، اختار **8.3 أو أحدث**.
+3. **قاعدة البيانات:** من **Databases ← Management** اعمل قاعدة بيانات ومستخدم. سجّل الاسمين وكلمة السر. Hostinger بيزيد قبلهم بادئة متل `u123456789_`.
+4. **SSH:** من **Advanced ← SSH Access**:
+   - اضغط **Enable** إذا مو مفعّل.
+   - سجّل **IP** و**Port** (غالباً `65002`) و**Username** (متل `u123456789`).
+   - من **SSH Keys ← Add SSH key** الصق **مفتاح النشر العام** اللي بعطيك ياه. هاد المفتاح بيستخدمه GitHub ليدخل على السيرفر.
 
-   ```dotenv
-   APP_NAME="Library API"
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_KEY=            # الصق ناتج: php artisan key:generate --show
-   APP_URL=https://api.yourdomain.com
-   APP_LOCALE=ar
-   APP_FALLBACK_LOCALE=en
+### ٢. تجهيز السيرفر (أمر واحد)
 
-   DB_CONNECTION=mysql
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_DATABASE=user_library
-   DB_USERNAME=user_library
-   DB_PASSWORD=...
+ادخل على السيرفر بـ SSH، من الـ PowerShell عندك أو من **Browser terminal** بـ hPanel:
 
-   SESSION_DRIVER=database
-   CACHE_STORE=database
-   QUEUE_CONNECTION=database
-   FILESYSTEM_DISK=public
-   LOG_CHANNEL=daily
-   LOG_LEVEL=warning
+```bash
+ssh -p 65002 u123456789@IP
+```
 
-   DEPLOY_TOKEN=       # الصق ناتج: php -r "echo bin2hex(random_bytes(32));"
-   ```
-6. **Cron Jobs** (لتذكير الإرجاع والإشعارات): ضيف هالسطرين، كل واحد بيشتغل كل دقيقة (`* * * * *`):
+وبعدين شغّل هالأمر (بدّل الدومين):
 
-   ```
-   /usr/local/bin/php /home/USERNAME/library-api/artisan schedule:run >> /dev/null 2>&1
-   /usr/local/bin/php /home/USERNAME/library-api/artisan queue:work --stop-when-empty --max-time=50 >> /dev/null 2>&1
-   ```
-   (بدّل `USERNAME` باسم حساب cPanel. ومسار PHP بيطلع بـ *Cron Jobs* أو *Terminal*.)
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/AbdulrahmanSarsar/library-backend/main/scripts/server-setup.sh) api.yourdomain.com
+```
 
-### ٢. على GitHub
+الأمر بيسألك عن اسم القاعدة واسم المستخدم وكلمة السر، وبعدها:
+- بيعمل مجلد `laravel`.
+- بيربط `public_html` بـ `laravel/public`، وإذا كان في `public_html` قديم بياخد منه نسخة احتياطية.
+- بيكتب ملف `.env` ومعه `APP_KEY` جديد.
+
+### ٣. GitHub
 
 افتح الريبو، وروح على **Settings ← Secrets and variables ← Actions**:
 
 | النوع | الاسم | القيمة |
 |---|---|---|
-| Secret | `FTP_SERVER` | مثلاً `ftp.yourdomain.com` |
-| Secret | `FTP_USERNAME` | اسم مستخدم الـ FTP |
-| Secret | `FTP_PASSWORD` | كلمة سر الـ FTP |
-| Secret | `DEPLOY_TOKEN` | **نفس** القيمة اللي حطيتها بالـ `.env` |
+| Secret | `SSH_HOST` | الـ IP من صفحة SSH Access |
+| Secret | `SSH_PORT` | `65002` |
+| Secret | `SSH_USER` | `u123456789` |
+| Secret | `SSH_PRIVATE_KEY` | المفتاح الخاص تبع النشر. هاد بيكون محطوط من قبل |
+| Variable | `DEPLOY_PATH` | `domains/api.yourdomain.com/laravel` |
 | Variable | `APP_URL` | `https://api.yourdomain.com` (بدون `/` بالآخر) |
-| Variable | `FTP_SERVER_DIR` | `library-api/` (لازم ينتهي بـ `/`) |
-| Variable | `FTP_PROTOCOL` | `ftps`، وإذا الاستضافة ما بتدعمه حط `ftp` |
 
-بعدها روح على **Actions ← Deploy ← Run workflow** لتعمل أول نشر.
+النشر ما بيشتغل إلا إذا `APP_URL` موجود. بعد ما تحطه، روح على **Actions ← Deploy ← Run workflow** لتعمل أول نشر.
+
+### ٤. Cron Jobs (تذكير الإرجاع والإشعارات)
+
+من **Advanced ← Cron Jobs**، اختار **Custom**، وضيف هالأمرين، كل واحد بيشتغل كل دقيقة (`* * * * *`):
+
+```
+/usr/bin/php /home/u123456789/domains/api.yourdomain.com/laravel/artisan schedule:run
+/usr/bin/php /home/u123456789/domains/api.yourdomain.com/laravel/artisan queue:work --stop-when-empty --max-time=50
+```
 
 ---
 
@@ -87,8 +90,8 @@ GitHub Actions (deploy.yml)
 
 | المشكلة | الحل |
 |---|---|
-| خطوة `_deploy` رجعت 404 | `DEPLOY_TOKEN` بالـ `.env` مو نفسه بـ GitHub، أو `.env` مو موجود |
-| خطوة `_deploy` رجعت 500 عند `migrate` | بيانات القاعدة غلط بالـ `.env` |
-| صور الأغلفة ما عم تبيّن | الاستضافة مانعة الـ symlink. اعمل الرابط من *Terminal* بـ `php artisan storage:link`، أو اسألني عن البديل |
-| فحص الـ health فشل بس الموقع شغّال | في كاش. شغّل الـ workflow مرة تانية |
+| `Set up the SSH key` أو `rsync` فشلوا بـ Permission denied | المفتاح العام مو مضاف بـ hPanel، أو `SSH_USER` أو `SSH_PORT` غلط |
+| `Maintenance mode on` فشلت | لسا ما شغّلت `server-setup.sh`، فملف `.env` مو موجود |
+| `release.sh` فشل عند `migrate` | بيانات القاعدة غلط بالـ `.env`. صلّحها بـ `nano ~/domains/<domain>/laravel/.env` |
+| الموقع بيطلّع 403 أو صفحة Hostinger الافتراضية | `public_html` مو مربوط. شغّل `server-setup.sh` مرة تانية |
 | بدك ترجع لنسخة قديمة | على GitHub اعمل **Revert** للـ PR، وادمجه، وهو بينشر لحاله. (الـ migrations ما بترجع لحالها، فانتبه) |

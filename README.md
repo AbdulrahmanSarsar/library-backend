@@ -32,4 +32,4 @@ php artisan serve          # http://127.0.0.1:8000
 | `npm run docs:mock` | سيرفر وهمي من العقد على المنفذ 4010، لفريق الفلاتر |
 
 ## النشر
-أي دمج على `main` بيمرّ على الاختبارات، وإذا نجحت بينزل على السيرفر تلقائياً عن طريق GitHub Actions (`.github/workflows/deploy.yml`). التفاصيل بـ [`docs/DEPLOY.md`](docs/DEPLOY.md).
+أي دمج على `main` بيمرّ على الاختبارات، وإذا نجحت بينزل على سيرفر Hostinger تلقائياً عن طريق SSH من GitHub Actions (`.github/workflows/deploy.yml`). التفاصيل بـ [`docs/DEPLOY.md`](docs/DEPLOY.md).
