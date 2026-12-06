@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\ForceJson;
+use App\Http\Middleware\SetLocale;
 use App\Support\ApiResponse;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
@@ -20,8 +22,12 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware): void {
-        //
+     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->alias([
+            'force.json'=>ForceJson::class,
+            'locale'=>SetLocale::class,
+            'admin'=>\App\Http\Middleware\EnsureUserIsAdmin::class
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Every API error uses the envelope from docs/api/openapi.yaml (#/components/schemas/Error).
