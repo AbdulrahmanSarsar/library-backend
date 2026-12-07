@@ -7,6 +7,10 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/docs', function () {
+    return response()->file(public_path('docs/index.html'));
+});
+
 Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::get('/login', function () {
