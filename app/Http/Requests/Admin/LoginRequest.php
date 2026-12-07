@@ -21,18 +21,19 @@ class LoginRequest extends FormRequest
 
             if (str_starts_with($phone, '+963')) {
             } elseif (str_starts_with($phone, '963')) {
-                $phone = '+' . $phone;
+                $phone = '+'.$phone;
             } else {
-                $phone = '+963' . ltrim($phone, '0');
+                $phone = '+963'.ltrim($phone, '0');
             }
 
             $this->merge(['phone' => $phone]);
         }
     }
+
     public function rules(): array
     {
         return [
-          'phone' => 'required|string',
+            'phone' => 'required|string',
             'password' => 'required|string',
         ];
     }

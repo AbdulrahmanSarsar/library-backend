@@ -14,10 +14,9 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return[
-            'name'=>$request->name,
-            'phone'=>$request->phone,
-
+        return [
+            'name' => $request->name,
+            'phone' => $request->phone,
 
         ];
     }

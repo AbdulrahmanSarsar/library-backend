@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\ForceJson;
 use App\Http\Middleware\SetLocale;
 use App\Support\ApiResponse;
@@ -22,11 +23,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
-     ->withMiddleware(function (Middleware $middleware) {
+    ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
-            'force.json'=>ForceJson::class,
-            'locale'=>SetLocale::class,
-            'admin'=>\App\Http\Middleware\EnsureUserIsAdmin::class
+            'force.json' => ForceJson::class,
+            'locale' => SetLocale::class,
+            'admin' => EnsureUserIsAdmin::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -14,16 +14,16 @@ class LoginRequest extends FormRequest
         return true;
     }
 
-   protected function prepareForValidation(): void
+    protected function prepareForValidation(): void
     {
         if ($this->has('phone')) {
             $phone = preg_replace('/[^0-9+]/', '', (string) $this->input('phone'));
 
             if (str_starts_with($phone, '+963')) {
             } elseif (str_starts_with($phone, '963')) {
-                $phone = '+' . $phone;
+                $phone = '+'.$phone;
             } else {
-                $phone = '+963' . ltrim($phone, '0');
+                $phone = '+963'.ltrim($phone, '0');
             }
 
             $this->merge(['phone' => $phone]);
@@ -33,7 +33,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-          'phone' => 'required|string',
+            'phone' => 'required|string',
             'password' => 'required|string',
         ];
     }
