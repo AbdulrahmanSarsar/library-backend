@@ -28,10 +28,10 @@ class SearchController extends Controller
             ->limit(5)
             ->get()
             ->map(fn (Category $cat) => [
-                'id'          => $cat->id,
-                'name'        => $locale === 'en' ? ($cat->name_en ?? $cat->name_ar) : $cat->name_ar,
-                'slug'        => $cat->slug,
-                'icon'        => $cat->icon ?? null,
+                'id' => $cat->id,
+                'name' => $locale === 'en' ? ($cat->name_en ?? $cat->name_ar) : $cat->name_ar,
+                'slug' => $cat->slug,
+                'icon' => $cat->icon ?? null,
                 'books_count' => $cat->books_count,
             ]);
 
@@ -45,7 +45,7 @@ class SearchController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data'    => [
+            'data' => [
                 'categories' => $categories,
                 'books' => $books,
             ],

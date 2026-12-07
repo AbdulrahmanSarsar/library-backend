@@ -75,11 +75,11 @@ class BookController extends Controller
             'is_available' => $book->quantity > 0,
             'cover_url' => $book->cover_path ? asset('storage/'.$book->cover_path) : null,
             'is_favorite' => in_array($book->id, $favoriteIds, true),
-            'author'       => $book->author ? [
+            'author' => $book->author ? [
                 'id' => $book->author->id,
                 'name' => $book->author->name,
             ] : null,
-            'category'     => $book->category ? [
+            'category' => $book->category ? [
                 'id' => $book->category->id,
                 'name' => $locale === 'en' ? ($book->category->name_en ?? $book->category->name_ar) : $book->category->name_ar,
             ] : null,

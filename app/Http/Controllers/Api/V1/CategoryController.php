@@ -36,7 +36,7 @@ class CategoryController extends Controller
     {
         $validated = $request->validate([
             'available' => ['nullable', 'in:0,1'],
-            'sort'      => ['nullable', 'in:newest,title,price'],
+            'sort' => ['nullable', 'in:newest,title,price'],
         ]);
 
         $locale = $request->header('Accept-Language', 'ar');
