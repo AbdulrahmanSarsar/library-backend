@@ -1,15 +1,43 @@
 <?php
-
 use App\Http\Controllers\Api\v1\AuthController;
 use App\Http\Controllers\Api\V1\HealthController;
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\Api\V1\BookController;
+use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\SearchController;
 /*
 | Every route here must match docs/api/openapi.yaml.
 | Change the contract first (PR on openapi.yaml), then add the route.
 */
 
+
+
 Route::prefix('v1')->group(function () {
+
+    
+    Route::get('/categories', [CategoryController::class, 'index']);
+    //عرض كل التصنيفات اللي بالمكتبة 
+    Route::get('/categories/{id}/books', [CategoryController::class, 'books']);
+    //بيجيب قائمة الكتب التابعة لتصنيف معين 
+    // (حسب رقم التصنيف {id} اللي بتحطه بالرابط)،
+    //  مع تقسيم صفحات (meta — 20 كتاب بكل صفحة)، وبيدعم الفلترة حسب التوفر والترتيب
+
+    Route::get('/books', [BookController::class, 'index']);
+    //يجيب كل الكتب الموجودة بالمكتبة مع تقسيم صفحات (meta — 20 كتاب بكل صفحة)،
+    //  وبنفس الوقت هو راوت الفلترة الرئيسي بالتطبيق
+    // ؛ يعني بتقدر تفلتر فيه حسب التصنيف، المؤلف، التوفر، الترتيب، أو حتى كلمة بحث
+
+    Route::get('/books/{id}', [BookController::class, 'show']);
+//بيجيب التفاصيل الكاملة لكتاب واحد محدد حسب رقم الكتاب ({id})
+//  اللي بتحطه بالرابط (لما المستخدم يضغط على كتاب بالتطبيق ليفتح صفحته)،
+//  وإذا الرقم مو موجود بقاعدة البيانات بيرجع خطأ 404 تلقائياً.
+    Route::get('/search', SearchController::class);
+    //في SearchController عندك، الراوت GET /api/v1/search?q=... بيبحث بنفس الطلب في
+    //  التصنيفات والكتب والمؤلفين مع بعض وبيرجعهم مقسّمين (categories و books):
+    //
+    //
+    
     Route::get('health', HealthController::class);
 
     // ---- public ----
