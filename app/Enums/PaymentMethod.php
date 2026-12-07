@@ -13,4 +13,3 @@ enum PaymentMethod: string
         return in_array($this, [self::Card, self::EWallet], true);
     }
 }
-?>

@@ -19,16 +19,15 @@ class DatabaseSeeder extends Seeder
             'name' => 'Test User',
             'email' => 'test@example.com',
         ]);
-    
-    
+
         // 1. حساب أدمن تجريبي
         User::firstOrCreate(
             ['phone' => '0900000001'],
             [
-                'name'     => 'مدير المكتبة',
+                'name' => 'مدير المكتبة',
                 'password' => '12345678', // يتشفر تلقائياً بسبب cast('hashed')
-                'role'     => UserRole::Admin,
-                'locale'   => 'ar',
+                'role' => UserRole::Admin,
+                'locale' => 'ar',
             ]
         );
 
@@ -36,13 +35,13 @@ class DatabaseSeeder extends Seeder
         User::firstOrCreate(
             ['phone' => '0900000002'],
             [
-                'name'         => 'أحمد المستعير',
-                'password'     => '12345678',
-                'role'         => UserRole::Customer,
-                'locale'       => 'ar',
+                'name' => 'أحمد المستعير',
+                'password' => '12345678',
+                'role' => UserRole::Customer,
+                'locale' => 'ar',
                 'address_text' => 'دمشق - المزة - شارع الفيلات',
-                'latitude'     => 33.5021000,
-                'longitude'    => 36.2456000,
+                'latitude' => 33.5021000,
+                'longitude' => 36.2456000,
             ]
         );
 

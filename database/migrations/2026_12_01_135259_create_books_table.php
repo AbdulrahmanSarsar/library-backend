@@ -12,21 +12,21 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('books', function (Blueprint $table) {
-    $table->id();
-    $table->foreignId('category_id')->constrained()->restrictOnDelete();
-    $table->foreignId('author_id')->constrained()->restrictOnDelete();
-    $table->string('title', 200)->index();
-    $table->text('description');
-    $table->decimal('price', 10, 2)->default(0);
-    $table->unsignedInteger('quantity')->default(0);
-    $table->string('cover_path')->nullable();
-    $table->string('isbn', 20)->nullable();
-    $table->year('publish_year')->nullable();
-    $table->softDeletes();
-    $table->timestamps();
+            $table->id();
+            $table->foreignId('category_id')->constrained()->restrictOnDelete();
+            $table->foreignId('author_id')->constrained()->restrictOnDelete();
+            $table->string('title', 200)->index();
+            $table->text('description');
+            $table->decimal('price', 10, 2)->default(0);
+            $table->unsignedInteger('quantity')->default(0);
+            $table->string('cover_path')->nullable();
+            $table->string('isbn', 20)->nullable();
+            $table->year('publish_year')->nullable();
+            $table->softDeletes();
+            $table->timestamps();
 
-    $table->index(['category_id', 'quantity']);
-});
+            $table->index(['category_id', 'quantity']);
+        });
     }
 
     /**

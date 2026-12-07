@@ -18,17 +18,17 @@ class CategoryController extends Controller
         ])->get();
 
         $data = $categories->map(fn (Category $cat) => [
-            'id'          => $cat->id,
-            'name'        => $locale === 'en' ? ($cat->name_en ?? $cat->name_ar) : $cat->name_ar,
-            'slug'        => $cat->slug,
-            'icon'        => $cat->icon ?? null,
+            'id' => $cat->id,
+            'name' => $locale === 'en' ? ($cat->name_en ?? $cat->name_ar) : $cat->name_ar,
+            'slug' => $cat->slug,
+            'icon' => $cat->icon ?? null,
             'books_count' => $cat->books_count,
         ]);
 
         return response()->json([
             'success' => true,
             'message' => '',
-            'data'    => $data,
+            'data' => $data,
         ]);
     }
 
@@ -61,12 +61,12 @@ class CategoryController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data'    => $books->getCollection()->map(fn ($book) => BookController::formatBook($book, $locale, $favoriteIds)),
-            'meta'    => [
+            'data' => $books->getCollection()->map(fn ($book) => BookController::formatBook($book, $locale, $favoriteIds)),
+            'meta' => [
                 'current_page' => $books->currentPage(),
-                'last_page'    => $books->lastPage(),
-                'per_page'     => $books->perPage(),
-                'total'        => $books->total(),
+                'last_page' => $books->lastPage(),
+                'per_page' => $books->perPage(),
+                'total' => $books->total(),
             ],
         ]);
     }

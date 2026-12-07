@@ -30,7 +30,7 @@ class Category extends Model
     {
         return $q->where(function (Builder $query) use ($term) {
             $query->where('name_ar', 'like', "%{$term}%")
-                  ->orWhere('name_en', 'like', "%{$term}%");
+                ->orWhere('name_en', 'like', "%{$term}%");
         });
     }
 

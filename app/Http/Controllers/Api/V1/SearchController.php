@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
@@ -45,8 +46,8 @@ class SearchController extends Controller
             'success' => true,
             'message' => '',
             'data'    => [
-            'categories' => $categories,
-            'books'      => $books,
+                'categories' => $categories,
+                'books' => $books,
             ],
         ]);
     }

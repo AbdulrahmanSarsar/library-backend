@@ -64,9 +64,9 @@ class Book extends Model
     {
         return $q->where(function (Builder $query) use ($term) {
             $query->where('title', 'like', "%{$term}%")
-                  ->orWhereHas('author', fn (Builder $a) => $a->where('name', 'like', "%{$term}%"))
-                  ->orWhereHas('category', fn (Builder $c) => $c->where('name_ar', 'like', "%{$term}%")
-                      ->orWhere('name_en', 'like', "%{$term}%"));
+                ->orWhereHas('author', fn (Builder $a) => $a->where('name', 'like', "%{$term}%"))
+                ->orWhereHas('category', fn (Builder $c) => $c->where('name_ar', 'like', "%{$term}%")
+                    ->orWhere('name_en', 'like', "%{$term}%"));
         });
     }
 
@@ -78,7 +78,7 @@ class Book extends Model
     protected function coverUrl(): Attribute
     {
         return Attribute::get(
-            fn () => $this->cover_path ? asset('storage/' . $this->cover_path) : null
+            fn () => $this->cover_path ? asset('storage/'.$this->cover_path) : null
         );
     }
 

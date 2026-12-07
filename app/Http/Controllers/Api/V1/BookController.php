@@ -13,10 +13,10 @@ class BookController extends Controller
     {
         $validated = $request->validate([
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'author_id'   => ['nullable', 'integer', 'exists:authors,id'],
-            'available'   => ['nullable', 'in:0,1'],
-            'sort'        => ['nullable', 'in:newest,title,price'],
-            'q'           => ['nullable', 'string', 'min:1'],
+            'author_id' => ['nullable', 'integer', 'exists:authors,id'],
+            'available' => ['nullable', 'in:0,1'],
+            'sort' => ['nullable', 'in:newest,title,price'],
+            'q' => ['nullable', 'string', 'min:1'],
         ]);
 
         $locale = $request->header('Accept-Language', 'ar');
@@ -41,16 +41,17 @@ class BookController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data'    => $books->getCollection()->map(fn (Book $book) => self::formatBook($book, $locale, $favoriteIds)),
-            'meta'    => [
+            'data' => $books->getCollection()->map(fn (Book $book) => self::formatBook($book, $locale, $favoriteIds)),
+            'meta' => [
                 'current_page' => $books->currentPage(),
-                'last_page'    => $books->lastPage(),
-                'per_page'     => $books->perPage(),
-                'total'        => $books->total(),
+                'last_page' => $books->lastPage(),
+                'per_page' => $books->perPage(),
+                'total' => $books->total(),
             ],
         ]);
     }
-public function show(Request $request, int $id): JsonResponse
+
+    public function show(Request $request, int $id): JsonResponse
     {
         $locale = $request->header('Accept-Language', 'ar');
         $book = Book::with(['author:id,name', 'category:id,name_ar,name_en'])->findOrFail($id);
@@ -59,27 +60,27 @@ public function show(Request $request, int $id): JsonResponse
         return response()->json([
             'success' => true,
             'message' => '',
-            'data'    => self::formatBook($book, $locale, $favoriteIds),
+            'data' => self::formatBook($book, $locale, $favoriteIds),
         ]);
     }
 
     public static function formatBook(Book $book, string $locale = 'ar', array $favoriteIds = []): array
     {
         return [
-            'id'           => $book->id,
-            'title'        => $book->title,
-            'description'  => $book->description ?? null,
-            'price'        => (int) $book->price,
-            'quantity'     => (int) $book->quantity,
+            'id' => $book->id,
+            'title' => $book->title,
+            'description' => $book->description ?? null,
+            'price' => (int) $book->price,
+            'quantity' => (int) $book->quantity,
             'is_available' => $book->quantity > 0,
-            'cover_url'    => $book->cover_path ? asset('storage/' . $book->cover_path) : null,
-            'is_favorite'  => in_array($book->id, $favoriteIds, true),
+            'cover_url' => $book->cover_path ? asset('storage/'.$book->cover_path) : null,
+            'is_favorite' => in_array($book->id, $favoriteIds, true),
             'author'       => $book->author ? [
-                'id'   => $book->author->id,
+                'id' => $book->author->id,
                 'name' => $book->author->name,
             ] : null,
             'category'     => $book->category ? [
-                'id'   => $book->category->id,
+                'id' => $book->category->id,
                 'name' => $locale === 'en' ? ($book->category->name_en ?? $book->category->name_ar) : $book->category->name_ar,
             ] : null,
         ];

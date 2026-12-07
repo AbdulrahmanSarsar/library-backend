@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Enums;
 
 enum OrderStatus: string
@@ -15,9 +16,9 @@ enum OrderStatus: string
     public function allowedTransitionsFor(UserRole $role): array
     {
         return match ([$this, $role]) {
-            [self::Preparing, UserRole::Admin]    => [self::Sent],
-            [self::Sent,      UserRole::Admin]    => [self::Received],
-            [self::Sent,      UserRole::Customer] => [self::Received],
+            [self::Preparing, UserRole::Admin] => [self::Sent],
+            [self::Sent, UserRole::Admin] => [self::Received],
+            [self::Sent, UserRole::Customer] => [self::Received],
             default => [],
         };
     }
@@ -26,5 +27,4 @@ enum OrderStatus: string
     {
         return in_array($to, $this->allowedTransitionsFor($role), true);
     }
-} 
-?>
+}

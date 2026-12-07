@@ -11,4 +11,4 @@ enum PaymentStatus: string
     {
         return __("statuses.payment.{$this->value}");
     }
-}?>
+}
