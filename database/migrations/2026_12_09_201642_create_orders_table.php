@@ -11,11 +11,11 @@ return new class extends Migration
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
-            $table->string('code', 20)->unique();
+            $table->string('code', 30)->unique();
             $table->enum('status', ['preparing', 'sent', 'received'])->default('preparing');
             $table->enum('payment_status', ['unpaid', 'paid'])->default('unpaid');
             $table->enum('payment_method', ['cash_on_delivery', 'card', 'e_wallet']);
-            $table->string('payment_reference', 60)->nullable();
+            $table->string('payment_reference', 100)->nullable();
             $table->decimal('total_price', 10, 2);
             $table->string('address_text');
             $table->decimal('latitude', 10, 7);

@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Order extends Model
 {
@@ -51,9 +53,7 @@ class Order extends Model
     {
         static::creating(function (Order $order) {
             if (empty($order->code)) {
-                $year = now()->year;
-                $nextId = (static::max('id') ?? 0) + 1;
-                $order->code = sprintf('ORD-%d-%04d', $year, $nextId);
+                $order->code = 'ORD-'.Str::ulid();
             }
         });
     }

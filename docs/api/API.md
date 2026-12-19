@@ -321,7 +321,7 @@ preparing (قيد التحضير) ──صاحب المكتبة──▶ sent (�
 **بيرجع:** قائمة مع `meta`. كل عنصر بيكون هيك:
 ```json
 {
-  "id": 88, "order_id": 142, "order_code": "ORD-2026-0142",
+  "id": 88, "order_id": 142, "order_code": "ORD-01JQKGVWHNR7TR98Y8HVJ0A7ZM",
   "book": { },
   "quantity": 1, "return_date": "2026-12-20", "returned_at": null,
   "days_left": 9, "state": "active"
@@ -406,7 +406,7 @@ preparing (قيد التحضير) ──صاحب المكتبة──▶ sent (�
 ### الطلب (Order)
 ```json
 {
-  "id": 142, "code": "ORD-2026-0142",
+  "id": 142, "code": "ORD-01JQKGVWHNR7TR98Y8HVJ0A7ZM",
   "status": { "value": "sent", "label": "تم الإرسال" },
   "payment_status": { "value": "unpaid", "label": "غير مدفوع" },
   "payment_method": { "value": "card", "label": "بطاقة" },

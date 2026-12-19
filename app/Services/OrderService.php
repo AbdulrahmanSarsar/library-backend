@@ -87,14 +87,14 @@ class OrderService
 
     public function changeStatus(Order $order, OrderStatus $to, User $by): Order
     {
-        $role = $by->role ?? UserRole::Customer;
-
-        if (! $order->status->canTransitionTo($to, $role)) {
-            throw new InvalidStatusTransitionException($order->status, $to);
-        }
-
         return DB::transaction(function () use ($order, $to, $by) {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
             $from = $order->status;
+            $role = $by->role ?? UserRole::Customer;
+
+            if (! $from->canTransitionTo($to, $role)) {
+                throw new InvalidStatusTransitionException($from, $to);
+            }
 
             if ($to === OrderStatus::Sent) {
                 $this->deductStock($order);
@@ -124,6 +124,7 @@ class OrderService
     {
         $order->loadMissing('items');
         $books = Book::whereIn('id', $order->items->pluck('book_id'))
+            ->orderBy('id')
             ->lockForUpdate()
             ->get()
             ->keyBy('id');

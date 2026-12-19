@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    //جدول الفاتورة 
+    // جدول الفاتورة
     public function up(): void
     {
         Schema::create('order_items', function (Blueprint $table) {

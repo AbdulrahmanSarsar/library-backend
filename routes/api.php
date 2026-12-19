@@ -4,9 +4,9 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\SearchController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\V1\OrderController;
 
 /*
 | Every route here must match docs/api/openapi.yaml.
@@ -32,10 +32,6 @@ Route::prefix('v1')->middleware(['force.json', 'locale'])->group(function () {
     // في SearchController عندك، الراوت GET /api/v1/search?q=... بيبحث بنفس الطلب في
     // التصنيفات والكتب والمؤلفين مع بعض وبيرجعهم مقسّمين (categories و books):
 
-
-      
-
-        
     Route::get('health', HealthController::class);
 
     // ---- public ----
@@ -58,13 +54,11 @@ Route::prefix('v1')->middleware(['force.json', 'locale'])->group(function () {
         // notifications, notifications/unread-count, notifications/{id}/read, notifications/read-all
         // stats
 
-        
-         // B3 & B4: Orders
-          Route::get('orders', [OrderController::class, 'index']);
+        // B3 & B4: Orders
+        Route::get('orders', [OrderController::class, 'index']);
         Route::post('orders', [OrderController::class, 'store']);
         Route::get('orders/{order}', [OrderController::class, 'show']);
         Route::patch('orders/{order}/status', [OrderController::class, 'updateStatus']);
-
 
     });
 });
