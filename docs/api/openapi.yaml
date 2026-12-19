@@ -917,7 +917,7 @@ components:
       required: [id, code, status, payment_status, payment_method, total_price, address_text, latitude, longitude, notes, can_confirm_receipt, items, timeline, created_at]
       properties:
         id: { type: integer }
-        code: { type: string, example: ORD-2026-0142 }
+        code: { type: string, example: ORD-01JQKGVWHNR7TR98Y8HVJ0A7ZM }
         status:
           allOf:
             - $ref: '#/components/schemas/EnumLabel'

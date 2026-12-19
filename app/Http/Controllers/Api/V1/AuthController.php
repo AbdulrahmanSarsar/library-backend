@@ -2,63 +2,63 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\LoginRequest;
 use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Support\ApiResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function register(RegisterRequest $request)
+    public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();
         $user = User::create([
             'name' => $data['name'],
             'phone' => $data['phone'],
-            'password' => Hash::make($data['password']),
+            'password' => $data['password'],
+            'locale' => $data['locale'] ?? app()->getLocale(),
         ]);
 
-        return response()->json([
-            'message' => 'User registered successfully',
-            'user' => $user,
-        ], 201);
+        return $this->authenticated($request, $user, 201);
     }
 
-    public function login(LoginRequest $request)
+    public function login(LoginRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $user = User::where('phone', $data['phone'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
-            return response()->json(
-                [
-                    'message' => 'invalid phone or password',
-                ],
-                401
-            );
-        }
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $user = User::where('phone', $data['phone'])
+            ->where('role', UserRole::Customer->value)
+            ->first();
 
-        return response()->json([
-            'message' => ' login  successfully',
-            'user' => $user,
-            'Token' => $token,
-        ], 200);
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
+            return ApiResponse::error(__('Invalid phone or password.'), 401, 'invalid_credentials');
+        }
+
+        return $this->authenticated($request, $user);
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();
 
-        return response()->json(['message' => 'logout successfully']);
+        return ApiResponse::ok();
     }
 
-    public function me(Request $request)
+    public function me(Request $request): JsonResponse
     {
-        $userData = User::with('users')->findOrFail($request->user->id);
+        return ApiResponse::ok((new UserResource($request->user()))->resolve($request));
+    }
 
-        return new UserResource($userData);
+    private function authenticated(Request $request, User $user, int $status = 200): JsonResponse
+    {
+        return ApiResponse::ok([
+            'user' => (new UserResource($user))->resolve($request),
+            'token' => $user->createToken('auth_token')->plainTextToken,
+        ], status: $status);
     }
 }
