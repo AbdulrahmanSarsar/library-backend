@@ -36,7 +36,7 @@ class BookController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data' => $books->getCollection()->map(fn (Book $book) =>(new BookResource($book))->withContext($locale, $favoriteIds)),
+            'data' => $books->getCollection()->map(fn (Book $book) => (new BookResource($book))->withContext($locale, $favoriteIds)),
             'meta' => [
                 'current_page' => $books->currentPage(),
                 'last_page' => $books->lastPage(),
@@ -55,8 +55,7 @@ class BookController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data' =>(new BookResource($book))->withContext($locale,$favoriteIds)
+            'data' => (new BookResource($book))->withContext($locale, $favoriteIds),
         ]);
     }
 }
-   

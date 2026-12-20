@@ -14,11 +14,10 @@ class CategoryBookRequest extends FormRequest
         return true;
     }
 
-   
     public function rules(): array
     {
         return [
-           'available' => ['nullable', 'in:0,1'],
+            'available' => ['nullable', 'in:0,1'],
             'sort' => ['nullable', 'in:newest,title,price'],
         ];
     }

@@ -15,7 +15,7 @@ class SearchController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'q' => ['required', 'string', 'min:2','max:255'],
+            'q' => ['required', 'string', 'min:2', 'max:255'],
         ]);
 
         $locale = $request->header('Accept-Language', 'ar');
@@ -30,14 +30,13 @@ class SearchController extends Controller
             ->limit(5)
             ->get()
             ->map(fn (Category $cat) => (new CategoryResource($cat))->withLocale($locale));
-              
 
         $books = Book::with(['author:id,name', 'category:id,name_ar,name_en'])
             ->search($term)
             ->latest()
             ->limit(20)
             ->get()
-            ->map(fn (Book $book) =>(new BookResource($book))->withContext($locale, $favoriteIds));
+            ->map(fn (Book $book) => (new BookResource($book))->withContext($locale, $favoriteIds));
 
         return response()->json([
             'success' => true,

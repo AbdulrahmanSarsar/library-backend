@@ -31,8 +31,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
-Route::get('/orders',[OrderController::class,'index'])
-->name('orders.index');
-Route::patch('/orders/{order}',[OrderController::class,'update'])
-->name('orders.update');
+    Route::get('/orders', [OrderController::class, 'index'])
+        ->name('orders.index');
+    Route::patch('/orders/{order}', [OrderController::class, 'update'])
+        ->name('orders.update');
 });

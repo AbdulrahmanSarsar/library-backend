@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Http\Controllers\Api\V1\BookController;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,7 +13,7 @@ class OrderItemResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'book' => $this->book ? BookController::formatBook($this->book, $locale) : null,
+            'book' => $this->book ? (new BookResource($this->book))->withContext($locale)->resolve($request) : null,
             'quantity' => (int) $this->quantity,
             'unit_price' => (int) $this->unit_price,
             'return_date' => $this->return_date?->toDateString(),

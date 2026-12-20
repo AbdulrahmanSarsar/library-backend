@@ -14,15 +14,14 @@ class BookRequest extends FormRequest
         return true;
     }
 
-   
     public function rules(): array
     {
         return [
-           'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'author_id' => ['nullable', 'integer', 'exists:authors,id'],
             'available' => ['nullable', 'in:0,1'],
             'sort' => ['nullable', 'in:newest,title,price'],
-            'q' => ['nullable', 'string', 'min:1','max:255']
+            'q' => ['nullable', 'string', 'min:1', 'max:255'],
         ];
     }
 }

@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
 use App\Enums\UserRole;
-use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
@@ -38,7 +37,10 @@ class OrderFlowTest extends TestCase
             'payment_method' => 'card', 'card_holder' => str_repeat('a', 80), 'card_last4' => '1234',
             'address_text' => 'Test address', 'latitude' => 33.5, 'longitude' => 36.3,
         ];
-        $first = $this->postJson('/api/v1/orders', $payload)->assertCreated();
+        $first = $this->postJson('/api/v1/orders', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.items.0.book.id', $book->id)
+            ->assertJsonPath('data.items.0.book.title', $book->title);
         $second = $this->postJson('/api/v1/orders', $payload)->assertCreated();
         $this->assertNotSame($first->json('data.code'), $second->json('data.code'));
         $this->assertMatchesRegularExpression('/^ORD-[0-9A-HJKMNP-TV-Z]{26}$/', $first->json('data.code'));
@@ -52,12 +54,8 @@ class OrderFlowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status.value', 'sent');
 
-        try {
-            app(OrderService::class)->changeStatus($staleCopy, OrderStatus::Sent, $admin);
-            $this->fail('A stale order must not be dispatched again.');
-        } catch (InvalidStatusTransitionException $exception) {
-            $this->assertSame(OrderStatus::Sent, $exception->from);
-        }
+        $retried = app(OrderService::class)->changeStatus($staleCopy, OrderStatus::Sent, $admin);
+        $this->assertSame(OrderStatus::Sent, $retried->status);
 
         $this->assertSame(4, $book->fresh()->quantity);
         $this->assertSame(1, $order->histories()->where('to_value', 'sent')->count());

@@ -1,9 +1,9 @@
- <?php
+<?php
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -11,14 +11,11 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-   public function run(): void
+    public function run(): void
     {
-        User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Demo data may only be seeded in local and testing environments.');
+        }
 
         // 1. حساب أدمن تجريبي
         User::firstOrCreate(
@@ -26,7 +23,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'مدير المكتبة',
                 'password' => '12345678', // يتشفر تلقائياً بسبب cast('hashed')
-                'role' => 'Admin',
+                'role' => UserRole::Admin,
                 'locale' => 'ar',
             ]
         );
@@ -44,10 +41,10 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 3. تعبئة التصنيفات والمؤلفين ثم الكتب
+        // 3. تعبئة التصنيفات والمؤلفين
         $this->call([
             CategorySeeder::class,
             AuthorSeeder::class,
         ]);
     }
-} -->
+}
