@@ -116,7 +116,7 @@ class OrderService
                 $this->deductStock($order);
                 $order->sent_at = now();
             }
- if ($to === OrderStatus::Received && $from !== OrderStatus::Received) {
+            if ($to === OrderStatus::Received && $from !== OrderStatus::Received) {
                 $order->received_at = now();
             }
 

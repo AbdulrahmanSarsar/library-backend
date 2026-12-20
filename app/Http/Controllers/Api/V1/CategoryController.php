@@ -20,7 +20,8 @@ class CategoryController extends Controller
             'books as books_count' => fn ($q) => $q->where('quantity', '>', 0),
         ])->get();
 
-        $data = $categories->map(fn (Category $cat) =>(new CategoryResource($cat))->withLocale($locale));
+        $data = $categories->map(fn (Category $cat) => (new CategoryResource($cat))->withLocale($locale));
+
         return response()->json([
             'success' => true,
             'message' => '',
@@ -54,7 +55,7 @@ class CategoryController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data' => $books->getCollection()->map(fn ($book) =>(new BookResource($book))->withContext($locale, $favoriteIds)),
+            'data' => $books->getCollection()->map(fn ($book) => (new BookResource($book))->withContext($locale, $favoriteIds)),
             'meta' => [
                 'current_page' => $books->currentPage(),
                 'last_page' => $books->lastPage(),

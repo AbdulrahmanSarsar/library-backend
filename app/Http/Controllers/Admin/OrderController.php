@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\UpdateOrderStatusRequest;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -44,7 +45,7 @@ class OrderController extends Controller
 
     public function update(UpdateOrderStatusRequest $request, Order $order): RedirectResponse
     {
-        /** @var \App\Models\User $admin */
+        /** @var User $admin */
         $admin = $request->user();
 
         $newStatus = OrderStatus::from((string) $request->validated('status'));
