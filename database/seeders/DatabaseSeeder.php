@@ -1,9 +1,9 @@
-<?php
+ <?php
 
 namespace Database\Seeders;
 
 use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -11,9 +11,9 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(): void
+   public function run(): void
     {
-        // User::factory(10)->create();
+        User::factory(10)->create();
 
         User::factory()->create([
             'name' => 'Test User',
@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'مدير المكتبة',
                 'password' => '12345678', // يتشفر تلقائياً بسبب cast('hashed')
-                'role' => UserRole::Admin,
+                'role' => 'Admin',
                 'locale' => 'ar',
             ]
         );
@@ -37,7 +37,6 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'أحمد المستعير',
                 'password' => '12345678',
-                'role' => UserRole::Customer,
                 'locale' => 'ar',
                 'address_text' => 'دمشق - المزة - شارع الفيلات',
                 'latitude' => 33.5021000,
@@ -49,7 +48,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CategorySeeder::class,
             AuthorSeeder::class,
-            BookSeeder::class,
         ]);
     }
-}
+} -->

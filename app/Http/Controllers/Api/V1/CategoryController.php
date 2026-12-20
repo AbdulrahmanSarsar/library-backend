@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\CategoryBookRequest;
+use App\Http\Resources\BookResource;
+use App\Http\Resources\CategoryResource;
 use App\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,14 +20,7 @@ class CategoryController extends Controller
             'books as books_count' => fn ($q) => $q->where('quantity', '>', 0),
         ])->get();
 
-        $data = $categories->map(fn (Category $cat) => [
-            'id' => $cat->id,
-            'name' => $locale === 'en' ? ($cat->name_en ?? $cat->name_ar) : $cat->name_ar,
-            'slug' => $cat->slug,
-            'icon' => $cat->icon ?? null,
-            'books_count' => $cat->books_count,
-        ]);
-
+        $data = $categories->map(fn (Category $cat) =>(new CategoryResource($cat))->withLocale($locale));
         return response()->json([
             'success' => true,
             'message' => '',
@@ -32,12 +28,9 @@ class CategoryController extends Controller
         ]);
     }
 
-    public function books(Request $request, int $id): JsonResponse
+    public function books(CategoryBookRequest $request, int $id): JsonResponse
     {
-        $validated = $request->validate([
-            'available' => ['nullable', 'in:0,1'],
-            'sort' => ['nullable', 'in:newest,title,price'],
-        ]);
+        $validated = $request->validated();
 
         $locale = $request->header('Accept-Language', 'ar');
         $available = $validated['available'] ?? 1;
@@ -61,7 +54,7 @@ class CategoryController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data' => $books->getCollection()->map(fn ($book) => BookController::formatBook($book, $locale, $favoriteIds)),
+            'data' => $books->getCollection()->map(fn ($book) =>(new BookResource($book))->withContext($locale, $favoriteIds)),
             'meta' => [
                 'current_page' => $books->currentPage(),
                 'last_page' => $books->lastPage(),
