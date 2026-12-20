@@ -26,8 +26,13 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(2, $counts[0]);
         $this->assertGreaterThan(0, $counts[1]);
         $this->assertGreaterThan(0, $counts[2]);
-        $this->assertSame(UserRole::Admin, User::where('phone', '0900000001')->firstOrFail()->role);
-        $this->assertSame(UserRole::Customer, User::where('phone', '0900000002')->firstOrFail()->role);
+        $this->assertSame(UserRole::Admin, User::where('phone', '+963900000001')->firstOrFail()->role);
+        $this->assertSame(UserRole::Customer, User::where('phone', '+963900000002')->firstOrFail()->role);
+
+        $this->postJson('/api/v1/auth/login', ['phone' => '0900000002', 'password' => '12345678'])
+            ->assertOk()
+            ->assertJsonPath('data.user.phone', '+963900000002')
+            ->assertJsonStructure(['data' => ['token']]);
     }
 
     public function test_demo_seeder_refuses_to_run_in_production(): void
