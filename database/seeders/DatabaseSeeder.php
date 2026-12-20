@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
 
         // 1. حساب أدمن تجريبي
         User::firstOrCreate(
-            ['phone' => '0900000001'],
+            ['phone' => '+963900000001'],
             [
                 'name' => 'مدير المكتبة',
                 'password' => '12345678', // يتشفر تلقائياً بسبب cast('hashed')
@@ -30,7 +30,7 @@ class DatabaseSeeder extends Seeder
 
         // 2. حساب مستعير تجريبي
         User::firstOrCreate(
-            ['phone' => '0900000002'],
+            ['phone' => '+963900000002'],
             [
                 'name' => 'أحمد المستعير',
                 'password' => '12345678',
