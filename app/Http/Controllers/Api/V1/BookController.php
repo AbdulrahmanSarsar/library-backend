@@ -3,22 +3,17 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\BookRequest;
+use App\Http\Resources\BookResource;
 use App\Models\Book;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(BookRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'author_id' => ['nullable', 'integer', 'exists:authors,id'],
-            'available' => ['nullable', 'in:0,1'],
-            'sort' => ['nullable', 'in:newest,title,price'],
-            'q' => ['nullable', 'string', 'min:1'],
-        ]);
-
+        $validated = $request->validated();
         $locale = $request->header('Accept-Language', 'ar');
         $available = $validated['available'] ?? 1;
         $sort = $validated['sort'] ?? 'newest';
@@ -41,7 +36,7 @@ class BookController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data' => $books->getCollection()->map(fn (Book $book) => self::formatBook($book, $locale, $favoriteIds)),
+            'data' => $books->getCollection()->map(fn (Book $book) =>(new BookResource($book))->withContext($locale, $favoriteIds)),
             'meta' => [
                 'current_page' => $books->currentPage(),
                 'last_page' => $books->lastPage(),
@@ -60,29 +55,8 @@ class BookController extends Controller
         return response()->json([
             'success' => true,
             'message' => '',
-            'data' => self::formatBook($book, $locale, $favoriteIds),
+            'data' =>(new BookResource($book))->withContext($locale,$favoriteIds)
         ]);
     }
-
-    public static function formatBook(Book $book, string $locale = 'ar', array $favoriteIds = []): array
-    {
-        return [
-            'id' => $book->id,
-            'title' => $book->title,
-            'description' => $book->description ?? null,
-            'price' => (int) $book->price,
-            'quantity' => (int) $book->quantity,
-            'is_available' => $book->quantity > 0,
-            'cover_url' => $book->cover_path ? asset('storage/'.$book->cover_path) : null,
-            'is_favorite' => in_array($book->id, $favoriteIds, true),
-            'author' => $book->author ? [
-                'id' => $book->author->id,
-                'name' => $book->author->name,
-            ] : null,
-            'category' => $book->category ? [
-                'id' => $book->category->id,
-                'name' => $locale === 'en' ? ($book->category->name_en ?? $book->category->name_ar) : $book->category->name_ar,
-            ] : null,
-        ];
-    }
 }
+   

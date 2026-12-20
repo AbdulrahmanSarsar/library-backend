@@ -45,10 +45,10 @@ class Book extends Model
         return $this->belongsTo(Author::class);
     }
 
-    public function orderItems(): HasMany
-    {
-        return $this->hasMany(OrderItem::class);
-    }
+    // public function orderItems(): HasMany
+    // {
+    //     return $this->hasMany(orderItem::class);
+    // }
 
     public function favoredBy(): BelongsToMany
     {

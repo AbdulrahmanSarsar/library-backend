@@ -12,50 +12,60 @@ use App\Models\Book;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class OrderService
 {
     public function place(User $user, array $data): Order
     {
         return DB::transaction(function () use ($user, $data) {
-            $bookIds = collect($data['items'])->pluck('book_id')->all();
-            $books = Book::whereIn('id', $bookIds)->get()->keyBy('id');
+            $items = collect($data['items']);
+            $bookIds = $items->pluck('book_id')->unique()->values()->all();
 
-            $totalPrice = 0;
+            $books = Book::query()
+                ->whereIn('id', $bookIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $totalPrice = 0.0;
             $preparedItems = [];
 
-            foreach ($data['items'] as $item) {
-                /** @var Book $book */
-                $book = $books[$item['book_id']];
+            foreach ($items as $item) {
+                $bookId = (int) $item['book_id'];
+                $requestedQty = (int) $item['quantity'];
 
-                if ($book->quantity < $item['quantity']) {
-                    throw new InsufficientStockException($book, (int) $item['quantity']);
+                /** @var Book|null $book */
+                $book = $books->get($bookId);
+
+                if (! $book) {
+                    throw new RuntimeException("الكتاب المطلوب بالمعرف #{$bookId} غير موجود.");
+                }
+
+                if ($book->quantity < $requestedQty) {
+                    throw new InsufficientStockException($book, $requestedQty);
                 }
 
                 $unitPrice = (float) $book->price;
-                $totalPrice += $unitPrice * (int) $item['quantity'];
+                $totalPrice += $unitPrice * $requestedQty;
 
                 $preparedItems[] = [
                     'book_id' => $book->id,
-                    'quantity' => (int) $item['quantity'],
+                    'quantity' => $requestedQty,
                     'unit_price' => $unitPrice,
                     'return_date' => $item['return_date'],
                 ];
             }
 
             $method = PaymentMethod::from($data['payment_method']);
-            $reference = match ($method) {
-                PaymentMethod::Card => ($data['card_holder'] ?? '').' - ****'.($data['card_last4'] ?? ''),
-                PaymentMethod::EWallet => $data['wallet_number'] ?? null,
-                PaymentMethod::CashOnDelivery => null,
-            };
 
             $order = Order::create([
                 'user_id' => $user->id,
                 'status' => OrderStatus::Preparing,
                 'payment_status' => PaymentStatus::Unpaid,
                 'payment_method' => $method,
-                'payment_reference' => $reference,
+                'payment_reference' => $this->resolvePaymentReference($method, $data),
                 'total_price' => $totalPrice,
                 'address_text' => $data['address_text'],
                 'latitude' => $data['latitude'],
@@ -88,20 +98,25 @@ class OrderService
     public function changeStatus(Order $order, OrderStatus $to, User $by): Order
     {
         return DB::transaction(function () use ($order, $to, $by) {
+            /** @var Order $order */
             $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+
             $from = $order->status;
             $role = $by->role ?? UserRole::Customer;
+
+            if ($from === $to) {
+                return $order->load(['items.book.author', 'items.book.category', 'histories']);
+            }
 
             if (! $from->canTransitionTo($to, $role)) {
                 throw new InvalidStatusTransitionException($from, $to);
             }
 
-            if ($to === OrderStatus::Sent) {
+            if ($to === OrderStatus::Sent && $from !== OrderStatus::Sent) {
                 $this->deductStock($order);
                 $order->sent_at = now();
             }
-
-            if ($to === OrderStatus::Received) {
+ if ($to === OrderStatus::Received && $from !== OrderStatus::Received) {
                 $order->received_at = now();
             }
 
@@ -120,23 +135,71 @@ class OrderService
         });
     }
 
+    public function changePaymentStatus(Order $order, PaymentStatus $to, User $by): Order
+    {
+        return DB::transaction(function () use ($order, $to, $by) {
+            /** @var Order $order */
+            $order = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+
+            $from = $order->payment_status;
+
+            if ($from === $to) {
+                return $order->load(['items.book.author', 'items.book.category', 'histories']);
+            }
+
+            $order->payment_status = $to;
+            $order->save();
+
+            $order->histories()->create([
+                'changed_by' => $by->id,
+                'field' => 'payment_status',
+                'from_value' => $from?->value,
+                'to_value' => $to->value,
+                'created_at' => now(),
+            ]);
+
+            return $order->fresh(['items.book.author', 'items.book.category', 'histories']);
+        });
+    }
+
     private function deductStock(Order $order): void
     {
         $order->loadMissing('items');
-        $books = Book::whereIn('id', $order->items->pluck('book_id'))
+
+        $bookIds = $order->items->pluck('book_id')->unique()->values()->all();
+
+        $books = Book::query()
+            ->whereIn('id', $bookIds)
             ->orderBy('id')
             ->lockForUpdate()
             ->get()
             ->keyBy('id');
 
         foreach ($order->items as $item) {
-            $book = $books[$item->book_id];
+            $bookId = (int) $item->book_id;
+            $requestedQty = (int) $item->quantity;
 
-            if ($book->quantity < $item->quantity) {
-                throw new InsufficientStockException($book, $item->quantity);
+            /** @var Book|null $book */
+            $book = $books->get($bookId);
+
+            if (! $book) {
+                throw new RuntimeException("تعذر خصم المخزون: الكتاب #{$bookId} غير موجود.");
             }
 
-            $book->decrement('quantity', $item->quantity);
+            if ($book->quantity < $requestedQty) {
+                throw new InsufficientStockException($book, $requestedQty);
+            }
+
+            $book->decrement('quantity', $requestedQty);
         }
+    }
+
+    private function resolvePaymentReference(PaymentMethod $method, array $data): ?string
+    {
+        return match ($method) {
+            PaymentMethod::Card => ($data['card_holder'] ?? '').' - ****'.($data['card_last4'] ?? ''),
+            PaymentMethod::EWallet => $data['wallet_number'] ?? null,
+            PaymentMethod::CashOnDelivery => null,
+        };
     }
 }
