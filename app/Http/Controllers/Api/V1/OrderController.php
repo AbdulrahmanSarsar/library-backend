@@ -14,11 +14,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
+
 class OrderController extends Controller
 {
-    public function __construct(
-        private readonly OrderService $orderService
-    ) {}
+    public function __construct( private readonly OrderService $orderService ) {}
 
     public function index(Request $request): JsonResponse
     {

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -25,7 +26,7 @@ class User extends Authenticatable
         'name',
         'phone',
         'password',
-        'local',
+        'locale',
         'avatar_path',
         'address_text',
         'fcm_token',
@@ -67,4 +68,10 @@ class User extends Authenticatable
     {
         return $this->role === UserRole::Admin;
     }
+   
+
+public function favorites(): BelongsToMany
+{
+    return $this->belongsToMany(Book::class, 'favorites')->withTimestamps();
+}
 }
