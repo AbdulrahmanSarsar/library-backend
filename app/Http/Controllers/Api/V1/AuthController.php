@@ -32,6 +32,7 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $data = $request->validated();
+
         return DB::transaction(function () use ($request, $data): JsonResponse {
             $user = User::where('phone', $data['phone'])
                 ->where('role', UserRole::Customer->value)
