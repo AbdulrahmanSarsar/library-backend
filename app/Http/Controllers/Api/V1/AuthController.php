@@ -38,7 +38,7 @@ class AuthController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (! $user || ! Hash::check($data['password'], $user->password)) {
+            if ($user === null || Hash::check($data['password'], $user->password) === false) {
                 return ApiResponse::error(__('Invalid phone or password.'), 401, 'invalid_credentials');
             }
 
