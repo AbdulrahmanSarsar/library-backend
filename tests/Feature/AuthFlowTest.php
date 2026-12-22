@@ -57,6 +57,7 @@ class AuthFlowTest extends TestCase
         $admin->forceFill(['role' => UserRole::Admin])->save();
 
         $this->actingAs($customer)->get('/admin/dashboard')->assertForbidden();
+        $this->withoutVite();
         $this->actingAs($admin)->get('/admin/dashboard')->assertOk();
     }
 }

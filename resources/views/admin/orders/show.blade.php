@@ -1,0 +1,30 @@
+@extends('admin.layout')
+@section('title','تفاصيل الطلب')
+@section('content')
+<a href="{{ route('admin.orders.index') }}" class="font-bold text-sm text-[var(--primary)]">← الطلبات</a>
+<div class="flex flex-wrap justify-between items-center gap-4"><div><h1 class="text-2xl md:text-3xl font-extrabold break-all" dir="ltr">{{ $order->code }}</h1><p class="muted text-sm">{{ $order->user->name }} · {{ $order->created_at->format('Y-m-d H:i') }}</p></div><div class="flex gap-2 no-print">
+@foreach($order->status->allowedTransitionsFor(\App\Enums\UserRole::Admin) as $next)
+<form method="POST" action="{{ route('admin.orders.update',$order) }}" onsubmit="return confirm('تأكيد تغيير حالة الطلب؟')">@csrf @method('PATCH')<input type="hidden" name="status" value="{{ $next->value }}"><button class="btn-primary">{{ $next===\App\Enums\OrderStatus::Sent?'✈ تم الإرسال · خصم الكميات':'تأكيد الاستلام' }}</button></form>
+@endforeach
+<button type="button" class="btn-secondary" onclick="window.print()">🖨 طباعة</button></div></div>
+@if($order->status===\App\Enums\OrderStatus::Preparing)
+<div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">عند تأكيد الإرسال ستُخصم الكميات تلقائياً. @foreach($order->items as $item)<span class="inline-block mx-1">{{ $item->book->title }}: {{ $item->book->quantity }} ← {{ max(0,$item->book->quantity-$item->quantity) }} @if($item->book->quantity<$item->quantity)<b class="text-red-700">(المخزون غير كافٍ)</b>@endif</span>@endforeach</div>
+@endif
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+<div class="xl:col-span-2 space-y-5">
+<section class="card overflow-hidden"><h2 class="font-bold p-5">الكتب · {{ $order->items->sum('quantity') }}</h2><div class="overflow-x-auto"><table class="admin-table"><thead><tr><th>الكتاب</th><th>الكمية</th><th>سعر الوحدة</th><th>موعد الإرجاع</th><th>المخزون الآن</th><th>الإرجاع</th></tr></thead><tbody>
+@foreach($order->items as $item)<tr><td><div class="flex items-center gap-3">@include('admin.partials.cover',['book'=>$item->book,'size'=>'w-8 h-11'])<div class="font-bold">{{ $item->book->title }}<p class="muted text-xs">{{ $item->book->author?->name }}</p></div></div></td><td>{{ $item->quantity }}</td><td>{{ number_format($item->unit_price,2) }} ل.س</td><td @class(['text-red-700'=>!$item->returned_at && $item->return_date->lt(today())])>{{ $item->return_date->format('Y-m-d') }}</td><td>@include('admin.partials.stock',['book'=>$item->book])</td><td>
+@if($item->returned_at)<span class="badge bg-green-100 text-green-800">أُعيد {{ $item->returned_at->format('Y-m-d') }}</span>
+@elseif($order->status===\App\Enums\OrderStatus::Received)<form method="POST" action="{{ route('admin.orders.return',[$order,$item]) }}" onsubmit="return confirm('تسجيل إرجاع جميع نسخ هذا الكتاب؟')">@csrf @method('PATCH')<button class="btn-secondary">استلام الإرجاع</button></form>
+@else<span class="muted">—</span>@endif</td></tr>@endforeach
+</tbody></table></div><div class="p-5 bg-[var(--bg-page)] flex justify-between font-bold"><span>المجموع</span><b class="text-xl text-[var(--primary-dark)]">{{ number_format($order->total_price,2) }} ل.س</b></div></section>
+<section class="card p-5"><h2 class="font-bold mb-3">سجل الطلب</h2><div class="space-y-2 text-sm">@forelse($order->histories as $history)<p class="border-b border-[var(--border-color)] py-2"><b>{{ $history->field==='status' ? 'حالة الطلب' : 'حالة الدفع' }}</b> · {{ $history->field==='status' ? \App\Enums\OrderStatus::tryFrom($history->to_value)?->label() : \App\Enums\PaymentStatus::tryFrom($history->to_value)?->label() }} <span class="muted">{{ $history->created_at->format('Y-m-d H:i') }}</span></p>@empty<p class="muted">لا يوجد سجل</p>@endforelse</div></section>
+</div>
+<div class="space-y-5">
+<section class="card p-6 space-y-4"><h2 class="font-bold">الحالة والدفع</h2><div class="flex justify-between items-center"><span class="muted">حالة الطلب</span>@include('admin.partials.status',['status'=>$order->status])</div><div class="flex justify-between items-center"><span class="muted">الدفع</span>@include('admin.partials.status',['status'=>$order->payment_status])</div><div class="flex justify-between items-center text-sm"><span class="muted">طريقة الدفع</span><b>{{ match($order->payment_method->value){'cash_on_delivery'=>'عند الاستلام','card'=>'بطاقة','e_wallet'=>'محفظة إلكترونية'} }}</b></div>
+<form method="POST" action="{{ route('admin.orders.update',$order) }}" class="space-y-2 no-print" onsubmit="return confirm('تأكيد تحديث حالة الدفع؟')">@csrf @method('PATCH')<input type="hidden" name="status" value="{{ $order->status->value }}"><label class="text-sm font-bold" for="payment-status">تحديث حالة الدفع</label><select id="payment-status" name="payment_status" class="field">@foreach(\App\Enums\PaymentStatus::cases() as $status)<option value="{{ $status->value }}" @selected($order->payment_status===$status)>{{ $status->label() }}</option>@endforeach</select><button class="btn-primary w-full">حفظ</button></form></section>
+<section class="card p-6"><h2 class="font-bold mb-4">المستعير</h2><div class="flex items-center gap-3 mb-4"><div class="w-10 h-10 rounded-full bg-[var(--primary-soft)] flex justify-center items-center font-extrabold">{{ mb_substr($order->user->name,0,1) }}</div><div><b>{{ $order->user->name }}</b><p dir="ltr" class="muted text-xs">{{ $order->user->phone }}</p></div></div>
+@if($order->latitude!==null && $order->longitude!==null)<a target="_blank" rel="noopener noreferrer" class="rounded-xl bg-[var(--bg-page)] p-6 flex flex-col items-center gap-2 mb-3" href="https://www.openstreetmap.org/?mlat={{ $order->latitude }}&mlon={{ $order->longitude }}#map=17/{{ $order->latitude }}/{{ $order->longitude }}"><span class="text-2xl">📍</span><span class="font-bold text-sm">فتح موقع الطلب على الخريطة</span></a>@endif
+<p class="muted text-sm">{{ $order->address_text }}</p>@if($order->notes)<p class="text-sm mt-3 whitespace-pre-line">ملاحظات: {{ $order->notes }}</p>@endif</section>
+</div></div>
+@endsection

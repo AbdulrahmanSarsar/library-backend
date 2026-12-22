@@ -16,24 +16,19 @@ class AuthController extends Controller
             'phone' => $credentials['phone'],
             'password' => $credentials['password'],
             'role' => 'admin',
-        ])) {
-
+        ], $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->route('admin.dashboard');
+            return redirect()->intended(route('admin.dashboard'));
         }
 
-        return back()->withErrors([
-            'phone' => 'incorrect data',
-        ])->onlyInput('phone');
+        return back()->withErrors(['phone' => 'رقم الهاتف أو كلمة المرور غير صحيحين.'])->onlyInput('phone');
     }
 
     public function logout(Request $request)
     {
         Auth::logout();
-
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
         return redirect()->route('admin.login');

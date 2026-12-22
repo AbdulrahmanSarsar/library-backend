@@ -26,7 +26,7 @@ class BookResource extends JsonResource
             'id' => $this->id,
             'title' => $this->title,
             'description' => $this->description ?? null,
-            'price' => (int) $this->price,
+            'price' => (float) $this->price,
             'quantity' => (int) $this->quantity,
             'is_available' => $this->quantity > 0,
             'cover_url' => $this->cover_path ? asset('storage/'.$this->cover_path) : null,

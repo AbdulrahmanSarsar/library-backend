@@ -31,7 +31,8 @@ class BookController extends Controller
         };
 
         $books = $query->paginate(20);
-        $favoriteIds = $request->user()?->favorites()->pluck('books.id')->toArray() ?? [];
+        // Favorites remain on-device until the backend feature is implemented.
+        $favoriteIds = [];
 
         return response()->json([
             'success' => true,
@@ -50,7 +51,8 @@ class BookController extends Controller
     {
         $locale = $request->header('Accept-Language', 'ar');
         $book = Book::with(['author:id,name', 'category:id,name_ar,name_en'])->findOrFail($id);
-        $favoriteIds = $request->user()?->favorites()->pluck('books.id')->toArray() ?? [];
+        // Favorites remain on-device until the backend feature is implemented.
+        $favoriteIds = [];
 
         return response()->json([
             'success' => true,

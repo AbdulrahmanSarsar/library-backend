@@ -20,7 +20,8 @@ class SearchController extends Controller
 
         $locale = $request->header('Accept-Language', 'ar');
         $term = $validated['q'];
-        $favoriteIds = $request->user()?->favorites()->pluck('books.id')->toArray() ?? [];
+        // Favorites remain on-device until the backend feature is implemented.
+        $favoriteIds = [];
 
         $categories = Category::withCount([
             'books as books_count' => fn ($q) => $q->where('quantity', '>', 0),

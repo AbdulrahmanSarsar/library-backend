@@ -50,7 +50,8 @@ class CategoryController extends Controller
         };
 
         $books = $query->paginate(20);
-        $favoriteIds = $request->user()?->favorites()->pluck('books.id')->toArray() ?? [];
+        // Favorites remain on-device until the backend feature is implemented.
+        $favoriteIds = [];
 
         return response()->json([
             'success' => true,
