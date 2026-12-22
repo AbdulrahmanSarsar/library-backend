@@ -35,7 +35,7 @@ class OrderResource extends JsonResource
             'can_confirm_receipt' => $user ? $this->canConfirmReceiptBy($user) : false,
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
             'timeline' => $this->whenLoaded('histories', function () {
-                return $this->histories->map(function ($history) {
+                return $this->histories->where('field', 'status')->values()->map(function ($history) {
                     $statusEnum = OrderStatus::tryFrom($history->to_value);
 
                     return [
