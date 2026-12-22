@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
@@ -31,15 +32,19 @@ class AuthController extends Controller
     public function login(LoginRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $user = User::where('phone', $data['phone'])
-            ->where('role', UserRole::Customer->value)
-            ->first();
 
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
-            return ApiResponse::error(__('Invalid phone or password.'), 401, 'invalid_credentials');
-        }
+        return DB::transaction(function () use ($request, $data): JsonResponse {
+            $user = User::where('phone', $data['phone'])
+                ->where('role', UserRole::Customer->value)
+                ->lockForUpdate()
+                ->first();
 
-        return $this->authenticated($request, $user);
+            if ($user === null || Hash::check($data['password'], $user->password) === false) {
+                return ApiResponse::error(__('Invalid phone or password.'), 401, 'invalid_credentials');
+            }
+
+            return $this->authenticated($request, $user);
+        });
     }
 
     public function logout(Request $request): JsonResponse

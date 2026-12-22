@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountDeletionController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -46,6 +47,7 @@ Route::prefix('v1')->middleware(['force.json', 'locale'])->group(function () {
 
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::get('auth/me', [AuthController::class, 'me']);
+        Route::delete('auth/account', [AccountDeletionController::class, 'api'])->middleware('throttle:5,1');
         // profile (GET, POST multipart), profile/password, profile/locale, profile/fcm-token
         // categories, categories/{category}/books, books, books/{book}, search
         // orders (GET, POST), orders/{order}, orders/{order}/status
