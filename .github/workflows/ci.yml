@@ -17,6 +17,8 @@ jobs:
         with:
           node-version: 22
       - run: npm run docs:lint
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
 
   tests:
     name: Style + tests

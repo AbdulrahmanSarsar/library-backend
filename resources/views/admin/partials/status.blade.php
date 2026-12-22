@@ -1,0 +1,2 @@
+@php($tone = match($status->value) {'preparing' => 'bg-orange-100 text-orange-800', 'sent' => 'bg-blue-100 text-blue-800', 'received', 'paid' => 'bg-green-100 text-green-800', default => 'bg-red-100 text-red-700'})
+<span class="badge {{ $tone }}">● {{ $status->label() }}</span>

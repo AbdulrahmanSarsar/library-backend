@@ -1,0 +1,1 @@
+<span @class(['badge','bg-red-100 text-red-800'=>$book->quantity===0,'bg-amber-100 text-amber-800'=>$book->quantity>0 && $book->quantity<=2,'bg-green-100 text-green-800'=>$book->quantity>2])>{{ $book->quantity }} · {{ $book->quantity===0 ? 'نفد' : ($book->quantity<=2 ? 'منخفض' : 'متوفر') }}</span>
