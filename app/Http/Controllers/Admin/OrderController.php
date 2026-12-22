@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Throwable;
 
@@ -54,11 +55,13 @@ class OrderController extends Controller
             : null;
 
         try {
-            $order = $this->orderService->changeStatus($order, $newStatus, $admin);
+            DB::transaction(function () use ($order, $newStatus, $newPaymentStatus, $admin): void {
+                $order = $this->orderService->changeStatus($order, $newStatus, $admin);
 
-            if ($newPaymentStatus !== null) {
-                $this->orderService->changePaymentStatus($order, $newPaymentStatus, $admin);
-            }
+                if ($newPaymentStatus !== null) {
+                    $this->orderService->changePaymentStatus($order, $newPaymentStatus, $admin);
+                }
+            });
 
             return back()->with('success', 'تم تحديث حالة الطلب بنجاح.');
         } catch (Throwable $e) {
