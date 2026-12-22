@@ -1,8 +1,14 @@
 <?php
 
+use App\Http\Controllers\AccountDeletionController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\OrderController;
 use Illuminate\Support\Facades\Route;
+
+Route::view('/privacy', 'privacy')->name('privacy');
+Route::view('/account-deletion', 'account-deletion')->name('account-deletion');
+Route::post('/account-deletion', [AccountDeletionController::class, 'web'])
+    ->middleware('throttle:5,1')->name('account-deletion.submit');
 
 Route::get('/', function () {
     return view('welcome');

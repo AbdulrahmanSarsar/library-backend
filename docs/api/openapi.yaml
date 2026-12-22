@@ -55,6 +55,38 @@ security:
   - bearerAuth: []
 
 paths:
+  /auth/account:
+    delete:
+      tags: [Auth]
+      operationId: deleteOwnAccount
+      summary: Permanently delete an eligible reader account
+      description: Requires the reader's password. Orders and related records require library review via the public account-deletion page.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, format: password, maxLength: 72 }
+      responses:
+        '200':
+          description: Account and credentials deleted.
+          content:
+            application/json:
+              schema: { type: object }
+        '401':
+          description: No valid access token.
+        '403':
+          description: Not a reader account.
+        '409':
+          description: Linked records require review (account_deletion_review_required).
+        '422':
+          description: Password validation or reauthentication failed.
+        '429':
+          description: Too many attempts.
+
   /auth/register:
     post:
       tags: [Auth]

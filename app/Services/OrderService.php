@@ -19,6 +19,8 @@ class OrderService
     public function place(User $user, array $data): Order
     {
         return DB::transaction(function () use ($user, $data) {
+            // Serialize order creation against account deletion.
+            $user = User::query()->lockForUpdate()->findOrFail($user->getKey());
             $items = collect($data['items']);
             $bookIds = $items->pluck('book_id')->unique()->values()->all();
 
