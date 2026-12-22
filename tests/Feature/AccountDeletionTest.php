@@ -30,8 +30,8 @@ class AccountDeletionTest extends TestCase
     {
         $user = User::create(['name' => 'Test Reader', 'phone' => '+963991111111', 'password' => 'test-password']);
 
-        $this->get('/privacy')->assertOk()->assertSee('سياسة الخصوصية');
-        $this->get('/account-deletion')->assertOk()->assertSee('حذف حساب المكتبة');
+        $this->get('/privacy')->assertOk()->assertSee('سياسة خصوصية Library – المكتبة');
+        $this->get('/account-deletion')->assertOk()->assertSee('حذف حساب Library – المكتبة');
         $this->post('/account-deletion', [
             'phone' => '0991111111',
             'password' => 'test-password',
