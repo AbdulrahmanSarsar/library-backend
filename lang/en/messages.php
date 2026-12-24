@@ -19,4 +19,11 @@ return [
     'order_update_failed' => 'Could not update the order; no changes were saved.',
     'return_not_received' => 'Cannot record a return before the order is recived',
     'return_recorded' => 'Book retuen recorded and stock updated',
+    'self_service_deletion_reader_only' => 'Self-service deletion is for reader accounts only.',
+    'incorrect_credentials' => 'Incorrect credentials.',
+    'deletion_requires_order_review' => 'Orders history must be reviewed before deletion. Use the contact link on this page.',
+    'account_deleted' => 'Account deleted.',
+    'deletion_requires_order_review_api' => 'Order records require library review before deletion. Visit the account deletion page for support.',
+    'phone_regex' => 'Phone number must be 10 digits starting with 09 or in a valid international format.',
+    'stock_deduct_book_not_found' => 'Unable to deduct stock:book #:id was not found.',
 ];
