@@ -11,7 +11,6 @@ use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class BookController extends Controller
@@ -20,12 +19,12 @@ class BookController extends Controller
     {
         $search = trim((string) $request->input('q', ''));
         $books = Book::with(['author', 'category'])
-            ->when($search !== '', fn($q) => $q->search($search))
-            ->when($request->filled('category'), fn($q) => $q->where('category_id', $request->integer('category')))
-            ->when($request->input('stock') === 'available', fn($q) => $q->where('quantity', '>', 0))
-            ->when($request->input('stock') === 'low', fn($q) => $q->whereBetween('quantity', [1, 2]))
-            ->when($request->input('stock') === 'attention', fn($q) => $q->where('quantity', '<=', 2))
-            ->when($request->input('stock') === 'out', fn($q) => $q->where('quantity', 0))
+            ->when($search !== '', fn ($q) => $q->search($search))
+            ->when($request->filled('category'), fn ($q) => $q->where('category_id', $request->integer('category')))
+            ->when($request->input('stock') === 'available', fn ($q) => $q->where('quantity', '>', 0))
+            ->when($request->input('stock') === 'low', fn ($q) => $q->whereBetween('quantity', [1, 2]))
+            ->when($request->input('stock') === 'attention', fn ($q) => $q->where('quantity', '<=', 2))
+            ->when($request->input('stock') === 'out', fn ($q) => $q->where('quantity', 0))
             ->latest()->paginate(15)->withQueryString();
         $categories = Category::orderBy('name_ar')->get();
 
@@ -79,7 +78,7 @@ class BookController extends Controller
                     $book = Book::query()->lockForUpdate()->findOrFail($book->id);
                     if ($book->quantity !== (int) $data['original_quantity']) {
                         throw ValidationException::withMessages(
-                            ['quantity' =>__('messages.book_stock_changed')
+                            ['quantity' => __('messages.book_stock_changed'),
                             ]);
                     }
                 }
@@ -105,13 +104,14 @@ class BookController extends Controller
     {
         DB::transaction(function () use ($book) {
             $book = Book::query()->lockForUpdate()->findOrFail($book->id);
-            $outstanding = $book->orderItems()->whereNull('returned_at')->whereHas('order', fn($q) => $q->whereIn('status', OrderStatus::cases()))->exists();
+            $outstanding = $book->orderItems()->whereNull('returned_at')->whereHas('order', fn ($q) => $q->whereIn('status', OrderStatus::cases()))->exists();
             if ($outstanding) {
-                throw ValidationException::withMessages(['book' => __('messages.book_has_outstanding_orders')
+                throw ValidationException::withMessages(['book' => __('messages.book_has_outstanding_orders'),
                 ]);
             }
             $book->delete();
         });
 
         return redirect()->route('admin.books.index')->with('success', __('messages.book_deleted'));
-    }}
+    }
+}

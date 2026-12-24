@@ -59,16 +59,16 @@ class CatalogController extends Controller
             Author::create($data);
         }
 
-        return back()->with('success',__('messages.author_saved'));
+        return back()->with('success', __('messages.author_saved'));
     }
 
     public function deleteAuthor(Author $author)
     {
         if (Book::withTrashed()->where('author_id', $author->id)->exists()) {
-            throw ValidationException::withMessages(['author'=>__('messages.author_has_books')]);
+            throw ValidationException::withMessages(['author' => __('messages.author_has_books')]);
         }
         $author->delete();
 
-        return back()->with('success',__('messages.author_deleted'));
+        return back()->with('success', __('messages.author_deleted'));
     }
 }

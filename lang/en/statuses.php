@@ -5,7 +5,7 @@ return [
         'preparing' => 'Preparing',
         'sent' => 'Sent',
         'received' => 'Received',
-        'cancelled'=>'Cncelled'
+        'cancelled' => 'Cncelled',
     ],
     'payment' => [
         'unpaid' => 'Unpaid',

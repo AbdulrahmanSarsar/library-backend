@@ -12,9 +12,9 @@ class InvalidStatusTransitionException extends Exception
         public readonly OrderStatus $from,
         public readonly OrderStatus $to
     ) {
-        $message = __('exception.invalid_transition',[
-            'from'=>$from->label(),
-            'to'=>$to->label()
+        $message = __('exception.invalid_transition', [
+            'from' => $from->label(),
+            'to' => $to->label(),
         ]);
 
         parent::__construct($message);

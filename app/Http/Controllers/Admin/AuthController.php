@@ -22,7 +22,7 @@ class AuthController extends Controller
             return redirect()->intended(route('admin.dashboard'));
         }
 
-        return back()->withErrors(['phone' =>__('auth.failed')])->onlyInput('phone');
+        return back()->withErrors(['phone' => __('auth.failed')])->onlyInput('phone');
     }
 
     public function logout(Request $request)

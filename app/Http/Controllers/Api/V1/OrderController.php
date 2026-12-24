@@ -49,8 +49,6 @@ class OrderController extends Controller
     {
         $order = $this->orderService->place($request->user(), $request->validated());
 
-    
-
         return response()->json([
             'success' => true,
             'message' => __('messages.order_placed'),
@@ -66,7 +64,7 @@ class OrderController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' =>'',
+            'message' => '',
             'data' => new OrderResource($order),
         ]);
     }
@@ -78,22 +76,22 @@ class OrderController extends Controller
         $to = OrderStatus::from($request->validated('status'));
         $updated = $this->orderService->changeStatus($order, $to, $request->user());
 
-    
         return response()->json([
             'success' => true,
             'message' => __('messages.order_status_updated'),
             'data' => new OrderResource($updated),
         ]);
     }
-    public function cancel(Request $request , Order $order){
-        Gate::authorize('cancel',$order);
-        $updated = $this->orderService->changeStatus($order,OrderStatus::Cancelled,$request->user());
+
+    public function cancel(Request $request, Order $order)
+    {
+        Gate::authorize('cancel', $order);
+        $updated = $this->orderService->changeStatus($order, OrderStatus::Cancelled, $request->user());
 
         return response()->json([
-            'success'=>true,
-            'message'=>__('messages.order_cancelled'),
-            'data'=>new OrderResource($updated),
+            'success' => true,
+            'message' => __('messages.order_cancelled'),
+            'data' => new OrderResource($updated),
         ]);
-    } 
-
+    }
 }

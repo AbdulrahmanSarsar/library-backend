@@ -1,4 +1,5 @@
 <?php
+
 return [
     'order_placed' => 'تم استلام طلبك وهو قيد التحضير',
     'order_status_updated' => 'تم تحديث حالة الطلب بنجاح',
@@ -15,7 +16,7 @@ return [
     'author_saved' => 'تم حفظ المؤلف.',
     'author_has_books' => 'لا يمكن حذف مؤلف مرتبط بكتب.',
     'author_deleted' => 'تم حذف المؤلف.',
-    'order_update_failed'=>'تعذر تحديث الطلب لم تحفظ اي تغييرات ',
-    'return_not_received'=>'لا يمكن تسجيل الارجاع قبل استلام الطلب',
-    'return_recorded'=>'تم تسجيل ارجاع النسخ وتحديث المخزون'
+    'order_update_failed' => 'تعذر تحديث الطلب لم تحفظ اي تغييرات ',
+    'return_not_received' => 'لا يمكن تسجيل الارجاع قبل استلام الطلب',
+    'return_recorded' => 'تم تسجيل ارجاع النسخ وتحديث المخزون',
 ];

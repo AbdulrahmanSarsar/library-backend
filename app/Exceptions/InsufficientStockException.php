@@ -12,11 +12,11 @@ class InsufficientStockException extends Exception
         public readonly Book $book,
         public readonly int $requestedQuantity
     ) {
-       $message = __('exceptions.insufficient_stock',[
-        'title'=>$book->title,
-        'quantity'=>$book->quantity,
-        'requested'=>$requestedQuantity
-       ]);
+        $message = __('exceptions.insufficient_stock', [
+            'title' => $book->title,
+            'quantity' => $book->quantity,
+            'requested' => $requestedQuantity,
+        ]);
 
         parent::__construct($message);
     }

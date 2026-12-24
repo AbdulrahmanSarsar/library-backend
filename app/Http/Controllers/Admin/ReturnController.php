@@ -28,6 +28,6 @@ class ReturnController extends Controller
             $item->update(['returned_at' => now()]);
         });
 
-        return back()->with('success',__('messages.return_recorded'));
+        return back()->with('success', __('messages.return_recorded'));
     }
 }
