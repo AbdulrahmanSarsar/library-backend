@@ -12,9 +12,10 @@ class InvalidStatusTransitionException extends Exception
         public readonly OrderStatus $from,
         public readonly OrderStatus $to
     ) {
-        $message = app()->getLocale() === 'en'
-            ? "Cannot transition order status from {$from->value} to {$to->value}."
-            : "لا يمكن تغيير حالة الطلب من {$from->label()} إلى {$to->label()}.";
+        $message = __('exception.invalid_transition', [
+            'from' => $from->label(),
+            'to' => $to->label(),
+        ]);
 
         parent::__construct($message);
     }

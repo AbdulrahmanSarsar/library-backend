@@ -34,17 +34,17 @@ class CatalogController extends Controller
             Category::create($data + ['slug' => (Str::slug($data['name_en']) ?: 'category').'-'.Str::lower(Str::random(8))]);
         }
 
-        return back()->with('success', 'تم حفظ التصنيف.');
+        return back()->with('success', __('messages.category_saved'));
     }
 
     public function deleteCategory(Category $category)
     {
         if (Book::withTrashed()->where('category_id', $category->id)->exists()) {
-            throw ValidationException::withMessages(['category' => 'لا يمكن حذف تصنيف مرتبط بكتب.']);
+            throw ValidationException::withMessages(['category' => __('messages.category_has_books')]);
         }
         $category->delete();
 
-        return back()->with('success', 'تم حذف التصنيف.');
+        return back()->with('success', __('messages.category_deleted'));
     }
 
     public function saveAuthor(Request $request, ?Author $author = null)
@@ -59,16 +59,16 @@ class CatalogController extends Controller
             Author::create($data);
         }
 
-        return back()->with('success', 'تم حفظ المؤلف.');
+        return back()->with('success', __('messages.author_saved'));
     }
 
     public function deleteAuthor(Author $author)
     {
         if (Book::withTrashed()->where('author_id', $author->id)->exists()) {
-            throw ValidationException::withMessages(['author' => 'لا يمكن حذف مؤلف مرتبط بكتب.']);
+            throw ValidationException::withMessages(['author' => __('messages.author_has_books')]);
         }
         $author->delete();
 
-        return back()->with('success', 'تم حذف المؤلف.');
+        return back()->with('success', __('messages.author_deleted'));
     }
 }

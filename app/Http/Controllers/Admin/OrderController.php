@@ -62,13 +62,13 @@ class OrderController extends Controller
                 }
             });
 
-            return back()->with('success', 'تم تحديث حالة الطلب بنجاح.');
+            return back()->with('success', __('messages.order_status_updated'));
         } catch (InsufficientStockException|InvalidStatusTransitionException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', 'تعذّر تحديث الطلب، لم تُحفظ أي تغييرات.');
+            return back()->with('error', __('messages.order_update_failed'));
         }
     }
 }

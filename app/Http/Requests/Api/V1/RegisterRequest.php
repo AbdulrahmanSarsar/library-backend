@@ -48,7 +48,7 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.regex' => 'يجب أن يكون رقم الهاتف 10 أرقام ويبدأ بـ 09 أو بصيغة دولية صحيحة.',
+            'phone.regex' => __('messages.phone.regex'),
         ];
     }
 }

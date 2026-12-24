@@ -28,7 +28,10 @@ class OrderIntegrationTest extends TestCase
         $this->postJson('/api/v1/orders', $tooMany)
             ->assertConflict()
             ->assertJsonPath('code', 'insufficient_stock')
-            ->assertJsonPath('message', 'الكمية المتوفرة من "Test book" هي 2 فقط.');
+            ->assertJsonPath('message', __('exceptions.insufficient_stock', [
+                'title' => 'Test book',
+                'quantity' => '2',
+            ]));
         $this->assertDatabaseMissing('orders', ['user_id' => $reader->id]);
 
         $created = $this->postJson('/api/v1/orders', $this->payload($book))

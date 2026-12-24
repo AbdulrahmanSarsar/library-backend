@@ -12,9 +12,11 @@ class InsufficientStockException extends Exception
         public readonly Book $book,
         public readonly int $requestedQuantity
     ) {
-        $message = app()->getLocale() === 'en'
-            ? "Available quantity for \"{$book->title}\" is only {$book->quantity}."
-            : "الكمية المتوفرة من \"{$book->title}\" هي {$book->quantity} فقط.";
+        $message = __('exceptions.insufficient_stock', [
+            'title' => $book->title,
+            'quantity' => $book->quantity,
+            'requested' => $requestedQuantity,
+        ]);
 
         parent::__construct($message);
     }

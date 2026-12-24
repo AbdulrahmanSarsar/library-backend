@@ -49,13 +49,9 @@ class OrderController extends Controller
     {
         $order = $this->orderService->place($request->user(), $request->validated());
 
-        $message = app()->getLocale() === 'en'
-            ? 'Your order has been received and is being prepared.'
-            : 'تم استلام طلبك وهو قيد التحضير';
-
         return response()->json([
             'success' => true,
-            'message' => $message,
+            'message' => __('messages.order_placed'),
             'data' => new OrderResource($order),
         ], 201);
     }
@@ -80,13 +76,21 @@ class OrderController extends Controller
         $to = OrderStatus::from($request->validated('status'));
         $updated = $this->orderService->changeStatus($order, $to, $request->user());
 
-        $message = app()->getLocale() === 'en'
-            ? 'Order status updated successfully.'
-            : 'تم تحديث حالة الطلب بنجاح';
+        return response()->json([
+            'success' => true,
+            'message' => __('messages.order_status_updated'),
+            'data' => new OrderResource($updated),
+        ]);
+    }
+
+    public function cancel(Request $request, Order $order)
+    {
+        Gate::authorize('cancel', $order);
+        $updated = $this->orderService->changeStatus($order, OrderStatus::Cancelled, $request->user());
 
         return response()->json([
             'success' => true,
-            'message' => $message,
+            'message' => __('messages.order_cancelled'),
             'data' => new OrderResource($updated),
         ]);
     }

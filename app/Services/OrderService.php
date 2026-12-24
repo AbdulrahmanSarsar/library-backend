@@ -185,7 +185,9 @@ class OrderService
             $book = $books->get($bookId);
 
             if (! $book) {
-                throw new RuntimeException("تعذر خصم المخزون: الكتاب #{$bookId} غير موجود.");
+                throw new RuntimeException(__('messages.stock_deduct_book_not_found', [
+                    'id' => $bookId,
+                ]));
             }
 
             if ($book->quantity < $requestedQty) {
