@@ -83,7 +83,8 @@ class AdminWebTest extends TestCase
         $this->patch("/admin/authors/{$second->id}", ['name' => 'Updated Author'])->assertRedirect();
         $this->assertDatabaseHas('authors', ['id' => $second->id, 'name' => 'Updated Author']);
         $file = UploadedFile::fake()->createWithContent('cover.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jv8sAAAAASUVORK5CYII='));
-        $payload = ['title' => 'New Web Book', 'description' => 'Description', 'author_name' => 'New Author', 'category_id' => $new->id, 'quantity' => 3, 'price' => '88.50', 'isbn' => 'ABC', 'publish_year' => 2000];
+        $payload = ['title' => 'New Web Book', 'description' => 'Description', 'author_name' => 'New Author',
+            'category_id' => $new->id, 'quantity' => 3, 'original_quantity' => 3, 'price' => '88.50', 'isbn' => 'ABC', 'publish_year' => 2000];
         $this->post('/admin/books', $payload + ['cover' => $file])->assertRedirect();
         $created = Book::where('title', 'New Web Book')->firstOrFail();
         $this->assertSame('New Author', $created->author->name);
