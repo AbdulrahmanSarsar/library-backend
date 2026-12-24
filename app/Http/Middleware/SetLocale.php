@@ -15,7 +15,8 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->header('Accept-Language', 'ar');
+        $header =(string)$request->header('Accept-Language', 'ar');
+        $locale=strtolower(substr($header,0,2));
         if (! in_array($locale, ['ar', 'en'])) {
             $locale = 'ar';
         }

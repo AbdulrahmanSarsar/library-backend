@@ -18,7 +18,7 @@ class ReturnController extends Controller
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
             $item = $order->items()->lockForUpdate()->findOrFail($item->id);
             if ($order->status !== OrderStatus::Received) {
-                throw ValidationException::withMessages(['return' => 'لا يمكن تسجيل الإرجاع قبل استلام الطلب.']);
+                throw ValidationException::withMessages(['return' => __('messages.return_not_received')]);
             }
             if ($item->returned_at !== null) {
                 return;
@@ -28,6 +28,6 @@ class ReturnController extends Controller
             $item->update(['returned_at' => now()]);
         });
 
-        return back()->with('success', 'تم تسجيل إرجاع النسخ وتحديث المخزون.');
+        return back()->with('success',__('messages.return_recorded'));
     }
 }

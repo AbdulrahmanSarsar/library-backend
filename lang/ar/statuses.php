@@ -5,6 +5,7 @@ return [
         'preparing' => 'قيد التحضير',
         'sent' => 'تم الإرسال',
         'received' => 'مستلمة',
+        'cancelled'=>'ملغي'
     ],
     'payment' => [
         'unpaid' => 'غير مدفوع',

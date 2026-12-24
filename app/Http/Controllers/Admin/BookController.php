@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\StoreBookRequest;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
@@ -19,12 +20,12 @@ class BookController extends Controller
     {
         $search = trim((string) $request->input('q', ''));
         $books = Book::with(['author', 'category'])
-            ->when($search !== '', fn ($q) => $q->search($search))
-            ->when($request->filled('category'), fn ($q) => $q->where('category_id', $request->integer('category')))
-            ->when($request->input('stock') === 'available', fn ($q) => $q->where('quantity', '>', 0))
-            ->when($request->input('stock') === 'low', fn ($q) => $q->whereBetween('quantity', [1, 2]))
-            ->when($request->input('stock') === 'attention', fn ($q) => $q->where('quantity', '<=', 2))
-            ->when($request->input('stock') === 'out', fn ($q) => $q->where('quantity', 0))
+            ->when($search !== '', fn($q) => $q->search($search))
+            ->when($request->filled('category'), fn($q) => $q->where('category_id', $request->integer('category')))
+            ->when($request->input('stock') === 'available', fn($q) => $q->where('quantity', '>', 0))
+            ->when($request->input('stock') === 'low', fn($q) => $q->whereBetween('quantity', [1, 2]))
+            ->when($request->input('stock') === 'attention', fn($q) => $q->where('quantity', '<=', 2))
+            ->when($request->input('stock') === 'out', fn($q) => $q->where('quantity', 0))
             ->latest()->paginate(15)->withQueryString();
         $categories = Category::orderBy('name_ar')->get();
 
@@ -58,37 +59,28 @@ class BookController extends Controller
         return view('admin.books.show', compact('book', 'borrows'));
     }
 
-    public function store(Request $request)
+    public function store(StoreBookRequest $request)
     {
         return $this->save($request, new Book);
     }
 
-    public function update(Request $request, Book $book)
+    public function update(StoreBookRequest $request, Book $book)
     {
         return $this->save($request, $book);
     }
 
-    private function save(Request $request, Book $book)
+    private function save(StoreBookRequest $request, Book $book)
     {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'author_name' => ['required', 'string', 'max:120'],
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
-            'original_quantity' => [Rule::requiredIf($book->exists), 'nullable', 'integer', 'min:0'],
-            'price' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
-            'description' => ['required', 'string', 'max:10000'],
-            'isbn' => ['nullable', 'string', 'max:20'],
-            'publish_year' => ['nullable', 'integer', 'min:1901', 'max:'.min(2155, now()->year)],
-            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
+        $data = $request->validated();
         $cover = $request->file('cover')?->store('covers', 'public');
         try {
             DB::transaction(function () use (&$book, $data, $cover) {
                 if ($book->exists) {
                     $book = Book::query()->lockForUpdate()->findOrFail($book->id);
                     if ($book->quantity !== (int) $data['original_quantity']) {
-                        throw ValidationException::withMessages(['quantity' => 'تغيّر المخزون منذ فتح الصفحة؛ أعد تحميلها قبل الحفظ.']);
+                        throw ValidationException::withMessages(
+                            ['quantity' =>__('messages.book_stock_changed')
+                            ]);
                     }
                 }
                 $author = Author::firstOrCreate(['name' => trim($data['author_name'])]);
@@ -106,20 +98,20 @@ class BookController extends Controller
             throw $e;
         }
 
-        return redirect()->route('admin.books.show', $book)->with('success', 'تم حفظ الكتاب.');
+        return redirect()->route('admin.books.show', $book)->with('success', __('messages.book_saved'));
     }
 
     public function destroy(Book $book)
     {
         DB::transaction(function () use ($book) {
             $book = Book::query()->lockForUpdate()->findOrFail($book->id);
-            $outstanding = $book->orderItems()->whereNull('returned_at')->whereHas('order', fn ($q) => $q->whereIn('status', OrderStatus::cases()))->exists();
+            $outstanding = $book->orderItems()->whereNull('returned_at')->whereHas('order', fn($q) => $q->whereIn('status', OrderStatus::cases()))->exists();
             if ($outstanding) {
-                throw ValidationException::withMessages(['book' => 'لا يمكن حذف كتاب مرتبط بطلب لم يُرجع بعد.']);
+                throw ValidationException::withMessages(['book' => __('messages.book_has_outstanding_orders')
+                ]);
             }
             $book->delete();
         });
 
-        return redirect()->route('admin.books.index')->with('success', 'تم حذف الكتاب من القائمة مع حفظ تاريخ الطلبات.');
-    }
-}
+        return redirect()->route('admin.books.index')->with('success', __('messages.book_deleted'));
+    }}
