@@ -15,8 +15,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('category_id')->constrained()->restrictOnDelete();
             $table->foreignId('author_id')->constrained()->restrictOnDelete();
-            $table->string('title', 200)->index();
-            $table->text('description');
+            $table->string('title_ar', 200)->index();
+            $table->string('title_en', 200)->index();
+            $table->text('description_ar');
+            $table->text('description_en')->nullable();
             $table->decimal('price', 10, 2)->default(0);
             $table->unsignedInteger('quantity')->default(0);
             $table->string('cover_path')->nullable();

@@ -8,6 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
+        /*
         DB::transaction(function (): void {
             $placeholder = DB::table('authors')->where('name', 'فريق المكتبة')->first();
 
@@ -63,7 +64,7 @@ return new class extends Migration
                 ]);
             }
         });
-    }
+   */ }
 
     public function down(): void
     {

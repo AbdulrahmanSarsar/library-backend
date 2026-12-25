@@ -46,7 +46,7 @@ class BookController extends Controller
         return view('admin.books.form', [
             'book' => $book,
             'categories' => Category::orderBy('name_ar')->get(),
-            'authors' => Author::orderBy('name')->get(),
+            'authors' => Author::orderBy('name_ar')->get(),
         ]);
     }
 
@@ -71,13 +71,16 @@ class BookController extends Controller
     private function save(Request $request, Book $book)
     {
         $data = $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'author_name' => ['required', 'string', 'max:120'],
+            'title_ar' => ['required', 'string', 'max:200'],
+            'title_en' => ['nullable', 'string', 'max:200'],
+            'author_name_ar' => ['required', 'string', 'max:120'],
+            'author_name_en' => ['nullable', 'string', 'max:120'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
             'original_quantity' => [Rule::requiredIf($book->exists), 'nullable', 'integer', 'min:0'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],
-            'description' => ['required', 'string', 'max:10000'],
+            'description_ar' => ['required', 'string', 'max:10000'],
+            'description_en' => ['nullable', 'string', 'max:10000'],
             'isbn' => ['nullable', 'string', 'max:20'],
             'publish_year' => ['nullable', 'integer', 'min:1901', 'max:'.min(2155, now()->year)],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
@@ -91,8 +94,11 @@ class BookController extends Controller
                         throw ValidationException::withMessages(['quantity' => 'تغيّر المخزون منذ فتح الصفحة؛ أعد تحميلها قبل الحفظ.']);
                     }
                 }
-                $author = Author::firstOrCreate(['name' => trim($data['author_name'])]);
-                $book->fill(collect($data)->except(['author_name', 'cover', 'original_quantity'])->all());
+                $author = Author::firstOrCreate(
+                    ['name_ar' => trim($data['author_name_ar'])],
+                    ['name_en' => filled($data['author_name_en'] ?? null) ? trim($data['author_name_en']) : null]
+                );
+                $book->fill(collect($data)->except(['author_name_ar', 'author_name_en', 'cover', 'original_quantity'])->all());
                 $book->author_id = $author->id;
                 if ($cover) {
                     $book->cover_path = $cover;

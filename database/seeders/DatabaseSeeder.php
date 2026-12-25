@@ -43,8 +43,10 @@ class DatabaseSeeder extends Seeder
 
         // 3. تعبئة التصنيفات والمؤلفين
         $this->call([
+            AdminSeeder::class,
             CategorySeeder::class,
             AuthorSeeder::class,
+            BookSeeder::class
         ]);
     }
 }

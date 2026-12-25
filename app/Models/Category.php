@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AutoTranslates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,7 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    use HasFactory;
+    use HasFactory, AutoTranslates;
+
+    protected array $translatablePairs = [
+        'name_ar' => 'name_en',
+    ];
 
     protected $fillable = ['name_ar', 'name_en', 'slug', 'icon'];
 
@@ -22,7 +27,9 @@ class Category extends Model
     protected function name(): Attribute
     {
         return Attribute::get(
-            fn () => app()->getLocale() === 'en' ? $this->name_en : $this->name_ar
+            fn () => app()->getLocale() === 'en'
+                ? ($this->name_en ?: $this->name_ar)
+                : ($this->name_ar ?: $this->name_en)
         );
     }
 

@@ -38,8 +38,8 @@ class BookResource extends JsonResource
             'category' => $this->category ? [
                 'id' => $this->category->id,
                 'name' => $this->locale === 'en'
-                    ? ($this->category->name_en ?? $this->category->name_ar)
-                    : $this->category->name_ar,
+                    ? ($this->category->name_en ?: $this->category->name_ar)
+                    : ($this->category->name_ar ?: $this->category->name_en),
             ] : null,
         ];
     }
