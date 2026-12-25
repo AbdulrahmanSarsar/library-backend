@@ -17,7 +17,7 @@ class CatalogController extends Controller
     {
         $q = trim((string) $request->input('q', ''));
         $categories = Category::withCount('books')->orderBy('name_ar')->paginate(15, ['*'], 'categories_page')->withQueryString();
-        $authors = Author::withCount('books')->when($q !== '', fn ($query) => $query->search($q))->orderBy('name')->paginate(15, ['*'], 'authors_page')->withQueryString();
+        $authors = Author::withCount('books')->when($q !== '', fn ($query) => $query->search($q))->orderBy('name_ar')->paginate(15, ['*'], 'authors_page')->withQueryString();
 
         return view('admin.catalog', compact('categories', 'authors', 'q'));
     }
@@ -26,12 +26,13 @@ class CatalogController extends Controller
     {
         $data = $request->validate([
             'name_ar' => ['required', 'string', 'max:100', Rule::unique('categories', 'name_ar')->ignore($category)],
-            'name_en' => ['required', 'string', 'max:100'],
+            'name_en' => ['nullable', 'string', 'max:100'],
         ]);
         if ($category?->exists) {
             $category->update($data);
         } else {
-            Category::create($data + ['slug' => (Str::slug($data['name_en']) ?: 'category').'-'.Str::lower(Str::random(8))]);
+            $slugBase = filled($data['name_en'] ?? null) ? Str::slug($data['name_en']) : 'category';
+            Category::create($data + ['slug' => ($slugBase ?: 'category').'-'.Str::lower(Str::random(8))]);
         }
 
         return back()->with('success', 'تم حفظ التصنيف.');
@@ -50,8 +51,10 @@ class CatalogController extends Controller
     public function saveAuthor(Request $request, ?Author $author = null)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120', Rule::unique('authors', 'name')->ignore($author)],
-            'bio' => ['nullable', 'string', 'max:2000'],
+            'name_ar' => ['required', 'string', 'max:120', Rule::unique('authors', 'name_ar')->ignore($author)],
+            'name_en' => ['nullable', 'string', 'max:120'],
+            'bio_ar' => ['nullable', 'string', 'max:2000'],
+            'bio_en' => ['nullable', 'string', 'max:2000'],
         ]);
         if ($author?->exists) {
             $author->update($data);

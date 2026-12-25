@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     public function up(): void
-    {
+    { /*
         DB::transaction(function (): void {
             app(CategorySeeder::class)->run();
             app(AuthorSeeder::class)->run();
@@ -40,7 +40,7 @@ return new class extends Migration
                 );
             }
         });
-    }
+*/    }
 
     public function down(): void
     {

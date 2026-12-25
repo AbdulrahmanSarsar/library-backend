@@ -13,8 +13,10 @@ return new class extends Migration
     {
         Schema::create('authors', function (Blueprint $table) {
             $table->id();
-            $table->string('name', 120)->index();
-            $table->text('bio')->nullable();
+            $table->string('name_ar', 120)->index();
+            $table->string('name_en', 120)->nullable()->index();
+            $table->text('bio_ar')->nullable();
+            $table->text('bio_en')->nullable();
             $table->timestamps();
         });
     }

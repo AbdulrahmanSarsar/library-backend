@@ -21,8 +21,8 @@ class CategoryResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->locale === 'en'
-                ? ($this->name_en ?? $this->name_ar)
-                : $this->name_ar,
+                ? ($this->name_en ?: $this->name_ar)
+                : ($this->name_ar ?: $this->name_en),
             'slug' => $this->slug,
             'icon' => $this->icon ?? null,
             'books_count' => $this->books_count,

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 return new class extends Migration
 {
     public function up(): void
-    {
+    { /*
         DB::transaction(function (): void {
             $author = DB::table('authors')
                 ->where('name', 'فريق المكتبة التجريبي')
@@ -46,7 +46,7 @@ return new class extends Migration
                 ->where('name', 'قارئ تجريبي للمكتبة')
                 ->update(['name' => 'قارئ المكتبة']);
         });
-    }
+ */   }
 
     public function down(): void
     {

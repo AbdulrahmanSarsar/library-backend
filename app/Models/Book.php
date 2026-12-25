@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\AutoTranslates;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,13 +14,20 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Book extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, SoftDeletes, AutoTranslates;
+
+    protected array $translatablePairs = [
+        'title_ar' => 'title_en',
+        'description_ar' => 'description_en',
+    ];
 
     protected $fillable = [
         'category_id',
         'author_id',
-        'title',
-        'description',
+        'title_ar',
+        'title_en',
+        'description_ar',
+        'description_en',
         'price',
         'quantity',
         'cover_path',
@@ -33,6 +41,24 @@ class Book extends Model
             'price' => 'decimal:2',
             'quantity' => 'integer',
         ];
+    }
+
+    protected function title(): Attribute
+    {
+        return Attribute::get(
+            fn () => app()->getLocale() === 'en'
+                ? ($this->title_en ?: $this->title_ar)
+                : ($this->title_ar ?: $this->title_en)
+        );
+    }
+
+    protected function description(): Attribute
+    {
+        return Attribute::get(
+            fn () => app()->getLocale() === 'en'
+                ? ($this->description_en ?: $this->description_ar)
+                : ($this->description_ar ?: $this->description_en)
+        );
     }
 
     public function category(): BelongsTo
@@ -63,8 +89,10 @@ class Book extends Model
     public function scopeSearch(Builder $q, string $term): Builder
     {
         return $q->where(function (Builder $query) use ($term) {
-            $query->where('title', 'like', "%{$term}%")
-                ->orWhereHas('author', fn (Builder $a) => $a->where('name', 'like', "%{$term}%"))
+            $query->where('title_ar', 'like', "%{$term}%")
+                ->orWhere('title_en', 'like', "%{$term}%")
+                ->orWhereHas('author', fn (Builder $a) => $a->where('name_ar', 'like', "%{$term}%")
+                    ->orWhere('name_en', 'like', "%{$term}%"))
                 ->orWhereHas('category', fn (Builder $c) => $c->where('name_ar', 'like', "%{$term}%")
                     ->orWhere('name_en', 'like', "%{$term}%"));
         });

@@ -14,7 +14,8 @@ class CategoryController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $locale = $request->header('Accept-Language', 'ar');
+        $locale = str_starts_with(strtolower($request->header('Accept-Language', 'ar')), 'en') ? 'en' : 'ar';
+        app()->setLocale($locale);
 
         $categories = Category::withCount([
             'books as books_count' => fn ($q) => $q->where('quantity', '>', 0),
@@ -33,18 +34,20 @@ class CategoryController extends Controller
     {
         $validated = $request->validated();
 
-        $locale = $request->header('Accept-Language', 'ar');
+        $locale = str_starts_with(strtolower($request->header('Accept-Language', 'ar')), 'en') ? 'en' : 'ar';
+        app()->setLocale($locale);
+
         $available = $validated['available'] ?? 1;
         $sort = $validated['sort'] ?? 'newest';
 
         $category = Category::findOrFail($id);
 
         $query = $category->books()
-            ->with(['author:id,name', 'category:id,name_ar,name_en'])
+            ->with(['author:id,name_ar,name_en', 'category:id,name_ar,name_en'])
             ->when((int) $available === 1, fn ($q) => $q->where('quantity', '>', 0));
 
         match ($sort) {
-            'title' => $query->orderBy('title'),
+            'title' => $query->orderBy($locale === 'en' ? 'title_en' : 'title_ar'),
             'price' => $query->orderBy('price'),
             default => $query->latest(),
         };

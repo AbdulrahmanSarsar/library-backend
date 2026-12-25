@@ -18,7 +18,9 @@ class SearchController extends Controller
             'q' => ['required', 'string', 'min:2', 'max:255'],
         ]);
 
-        $locale = $request->header('Accept-Language', 'ar');
+        $locale = str_starts_with(strtolower($request->header('Accept-Language', 'ar')), 'en') ? 'en' : 'ar';
+        app()->setLocale($locale);
+
         $term = $validated['q'];
         // Favorites remain on-device until the backend feature is implemented.
         $favoriteIds = [];
@@ -26,13 +28,12 @@ class SearchController extends Controller
         $categories = Category::withCount([
             'books as books_count' => fn ($q) => $q->where('quantity', '>', 0),
         ])
-            ->where('name_ar', 'like', "%{$term}%")
-            ->orWhere('name_en', 'like', "%{$term}%")
+            ->search($term)
             ->limit(5)
             ->get()
             ->map(fn (Category $cat) => (new CategoryResource($cat))->withLocale($locale));
 
-        $books = Book::with(['author:id,name', 'category:id,name_ar,name_en'])
+        $books = Book::with(['author:id,name_ar,name_en', 'category:id,name_ar,name_en'])
             ->search($term)
             ->latest()
             ->limit(20)
