@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->string('code', 30)->unique();
-            $table->enum('status', ['preparing', 'sent', 'received'])->default('preparing');
+            $table->enum('status', ['preparing', 'sent', 'received', 'cancelled'])->default('preparing');
             $table->enum('payment_status', ['unpaid', 'paid'])->default('unpaid');
             $table->enum('payment_method', ['cash_on_delivery', 'card', 'e_wallet']);
             $table->string('payment_reference', 100)->nullable();
