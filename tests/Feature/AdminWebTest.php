@@ -83,12 +83,15 @@ class AdminWebTest extends TestCase
         $this->patch("/admin/authors/{$second->id}", ['name' => 'Updated Author'])->assertRedirect();
         $this->assertDatabaseHas('authors', ['id' => $second->id, 'name' => 'Updated Author']);
         $file = UploadedFile::fake()->createWithContent('cover.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jv8sAAAAASUVORK5CYII='));
-        $payload = ['title' => 'New Web Book', 'description' => 'Description', 'author_name' => 'New Author', 'category_id' => $new->id, 'quantity' => 3, 'price' => '88.50', 'isbn' => 'ABC', 'publish_year' => 2000];
+        $payload = ['title_ar' => 'New Web Book', 'title_en' => 'English web book', 'description_ar' => 'Description', 'description_en' => 'English description', 'author_name_ar' => 'New Author',
+            'category_id' => $new->id, 'quantity' => 3, 'price' => '88.50', 'isbn' => 'ABC', 'publish_year' => 2000];
         $this->post('/admin/books', $payload + ['cover' => $file])->assertRedirect();
         $created = Book::where('title', 'New Web Book')->firstOrFail();
         $this->assertSame('New Author', $created->author->name);
         Storage::disk('public')->assertExists($created->cover_path);
         $this->getJson("/api/v1/books/{$created->id}")->assertOk()->assertJsonPath('data.title', 'New Web Book')->assertJsonPath('data.price', 88.5)->assertJsonPath('data.is_favorite', false);
+        $this->withHeader('Accept-Language', 'en')->getJson("/api/v1/books/{$created->id}")->assertOk()->assertJsonPath('data.title', 'English web book');
+        $this->withHeader('Accept-Language', 'ar');
         $this->getJson('/api/v1/books')->assertOk();
         $this->getJson("/api/v1/categories/{$new->id}/books")->assertOk();
         $this->getJson('/api/v1/search?q=New+Web')->assertOk();

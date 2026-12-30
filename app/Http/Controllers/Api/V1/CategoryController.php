@@ -40,11 +40,11 @@ class CategoryController extends Controller
         $category = Category::findOrFail($id);
 
         $query = $category->books()
-            ->with(['author:id,name', 'category:id,name_ar,name_en'])
+            ->with(['author:id,name,name_en', 'category:id,name_ar,name_en'])
             ->when((int) $available === 1, fn ($q) => $q->where('quantity', '>', 0));
 
         match ($sort) {
-            'title' => $query->orderBy('title'),
+            'title' => $query->orderByRaw($locale === 'en' ? 'COALESCE(title_en, title)' : 'title'),
             'price' => $query->orderBy('price'),
             default => $query->latest(),
         };

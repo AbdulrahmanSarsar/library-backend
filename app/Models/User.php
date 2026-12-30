@@ -41,6 +41,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'fcm_token',
     ];
 
     /**
@@ -57,6 +58,11 @@ class User extends Authenticatable
             'longitude' => 'decimal:7',
 
         ];
+    }
+
+    public function routeNotificationForFcm(): ?string
+    {
+        return $this->fcm_token;
     }
 
     public function orders(): HasMany

@@ -18,14 +18,14 @@ class BookController extends Controller
         $available = $validated['available'] ?? 1;
         $sort = $validated['sort'] ?? 'newest';
 
-        $query = Book::with(['author:id,name', 'category:id,name_ar,name_en'])
+        $query = Book::with(['author:id,name,name_en', 'category:id,name_ar,name_en'])
             ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $validated['category_id']))
             ->when($request->filled('author_id'), fn ($q) => $q->where('author_id', $validated['author_id']))
             ->when((int) $available === 1, fn ($q) => $q->where('quantity', '>', 0))
             ->when($request->filled('q'), fn ($q) => $q->search($validated['q']));
 
         match ($sort) {
-            'title' => $query->orderBy('title'),
+            'title' => $query->orderByRaw($locale === 'en' ? 'COALESCE(title_en, title)' : 'title'),
             'price' => $query->orderBy('price'),
             default => $query->latest(),
         };
@@ -50,7 +50,7 @@ class BookController extends Controller
     public function show(Request $request, int $id): JsonResponse
     {
         $locale = $request->header('Accept-Language', 'ar');
-        $book = Book::with(['author:id,name', 'category:id,name_ar,name_en'])->findOrFail($id);
+        $book = Book::with(['author:id,name,name_en', 'category:id,name_ar,name_en'])->findOrFail($id);
         // Favorites remain on-device until the backend feature is implemented.
         $favoriteIds = [];
 

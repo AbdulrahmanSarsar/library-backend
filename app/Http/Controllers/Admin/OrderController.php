@@ -54,6 +54,10 @@ class OrderController extends Controller
             ? PaymentStatus::from((string) $request->validated('payment_status'))
             : null;
 
+        if ($newStatus === OrderStatus::Cancelled && $newPaymentStatus === PaymentStatus::Paid) {
+            return back()->withInput()->with('error', __('messages.order_cannot_be_cancelled'));
+        }
+
         try {
             DB::transaction(function () use ($order, $newStatus, $newPaymentStatus, $admin): void {
                 $order = $this->orderService->changeStatus($order, $newStatus, $admin);
@@ -62,13 +66,13 @@ class OrderController extends Controller
                 }
             });
 
-            return back()->with('success', 'تم تحديث حالة الطلب بنجاح.');
+            return back()->with('success', __('messages.order_status_updated'));
         } catch (InsufficientStockException|InvalidStatusTransitionException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         } catch (Throwable $e) {
             report($e);
 
-            return back()->with('error', 'تعذّر تحديث الطلب، لم تُحفظ أي تغييرات.');
+            return back()->with('error', __('messages.order_update_failed'));
         }
     }
 }

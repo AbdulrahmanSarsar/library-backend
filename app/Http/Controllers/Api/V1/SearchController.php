@@ -32,7 +32,7 @@ class SearchController extends Controller
             ->get()
             ->map(fn (Category $cat) => (new CategoryResource($cat))->withLocale($locale));
 
-        $books = Book::with(['author:id,name', 'category:id,name_ar,name_en'])
+        $books = Book::with(['author:id,name,name_en', 'category:id,name_ar,name_en'])
             ->search($term)
             ->latest()
             ->limit(20)

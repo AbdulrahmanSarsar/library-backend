@@ -15,7 +15,7 @@
                 <div><h1 class="font-bold text-lg leading-tight">مكتبتي</h1><p class="text-xs opacity-70">لوحة صاحب المكتبة</p></div>
             </div>
             <nav class="grid grid-cols-2 md:block md:space-y-1.5 gap-1">
-                @foreach(['dashboard' => 'نظرة عامة', 'orders.index' => 'الطلبات', 'books.index' => 'الكتب', 'catalog' => 'التصنيفات والمؤلفون', 'borrowers' => 'المستعيرون', 'reports' => 'التقارير'] as $route => $label)
+                @foreach(['dashboard' => 'نظرة عامة', 'orders.index' => 'الطلبات', 'books.index' => 'الكتب', 'catalog' => 'التصنيفات والمؤلفون', 'borrowers' => 'المستعيرون', 'reports' => 'التقارير', 'notifications.index' => 'الإشعارات'] as $route => $label)
                     @php($active = request()->routeIs('admin.'.str_replace('.index', '.*', $route)))
                     <a href="{{ route('admin.'.$route) }}" @class(['sidebar-link', 'active' => $active, 'justify-between'])>
                         <span>{{ $label }}</span>

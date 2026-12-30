@@ -24,8 +24,8 @@ class BookResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'title' => $this->title,
-            'description' => $this->description ?? null,
+            'title' => $this->locale === 'en' ? ($this->title_en ?: $this->title) : $this->title,
+            'description' => $this->locale === 'en' ? ($this->description_en ?: $this->description) : $this->description,
             'price' => (float) $this->price,
             'quantity' => (int) $this->quantity,
             'is_available' => $this->quantity > 0,
@@ -33,12 +33,14 @@ class BookResource extends JsonResource
             'is_favorite' => in_array($this->id, $this->favoriteIds, true),
             'author' => $this->author ? [
                 'id' => $this->author->id,
-                'name' => $this->author->name,
+                'name' => $this->locale === 'en'
+                    ? ($this->author->name_en ?: $this->author->name)
+                    : $this->author->name,
             ] : null,
             'category' => $this->category ? [
                 'id' => $this->category->id,
                 'name' => $this->locale === 'en'
-                    ? ($this->category->name_en ?? $this->category->name_ar)
+                    ? ($this->category->name_en ?: $this->category->name_ar)
                     : $this->category->name_ar,
             ] : null,
         ];

@@ -20,10 +20,10 @@ class AccountDeletionController extends Controller
         $status = $this->delete($request->user()->getKey(), $data['password']);
 
         return match ($status) {
-            200 => ApiResponse::ok(message: 'Account deleted.'),
-            409 => ApiResponse::error('Order records require library review before deletion. Visit the account deletion page for support.', 409, 'account_deletion_review_required'),
-            403 => ApiResponse::error('Self-service deletion is for reader accounts only.', 403, 'forbidden'),
-            default => ApiResponse::error('Incorrect credentials.', 422, 'invalid_credentials'),
+            200 => ApiResponse::ok(message: __('messages.account_deleted')),
+            409 => ApiResponse::error(__('messages.deletion_requires_order_review_api'), 409, 'account_deletion_review_required'),
+            403 => ApiResponse::error(__('messages.self_service_deletion_reader_only'), 403, 'forbidden'),
+            default => ApiResponse::error(__('messages.incorrect_credentials'), 422, 'invalid_credentials'),
         };
     }
 
@@ -40,8 +40,8 @@ class AccountDeletionController extends Controller
 
         return match ($status) {
             200 => back()->with('account_deleted', true),
-            409 => back()->withErrors(['deletion' => 'يلزم مراجعة سجل الطلبات قبل الحذف. استخدم رابط التواصل الموجود في هذه الصفحة.']),
-            default => back()->withErrors(['deletion' => 'تعذر التحقق من رقم الهاتف وكلمة المرور.']),
+            409 => back()->withErrors(['deletion' => __('messages.deletion_requires_order_review')]),
+            default => back()->withErrors(['deletion' => __('messages.incorrect_credentials')]),
         };
     }
 
@@ -58,9 +58,11 @@ class AccountDeletionController extends Controller
             }
 
             // Do not auto-delete active loans or historical circulation/payment records.
-            if ($user->orders()->exists()
+            if (
+                $user->orders()->exists()
                 || DB::table('order_status_histories')->where('changed_by', $id)->exists()
-                || filled($user->avatar_path)) {
+                || filled($user->avatar_path)
+            ) {
                 return 409;
             }
 
