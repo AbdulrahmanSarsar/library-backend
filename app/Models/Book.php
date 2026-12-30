@@ -18,14 +18,24 @@ class Book extends Model
     protected $fillable = [
         'category_id',
         'author_id',
-        'title',
-        'description',
+        'title', 'title_ar', 'title_en',
+        'description', 'description_ar', 'description_en',
         'price',
         'quantity',
         'cover_path',
         'isbn',
         'publish_year',
     ];
+
+    protected function titleAr(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->attributes['title'] ?? null, set: fn ($value) => ['title' => $value]);
+    }
+
+    protected function descriptionAr(): Attribute
+    {
+        return Attribute::make(get: fn () => $this->attributes['description'] ?? null, set: fn ($value) => ['description' => $value]);
+    }
 
     protected function casts(): array
     {
@@ -64,7 +74,8 @@ class Book extends Model
     {
         return $q->where(function (Builder $query) use ($term) {
             $query->where('title', 'like', "%{$term}%")
-                ->orWhereHas('author', fn (Builder $a) => $a->where('name', 'like', "%{$term}%"))
+                ->orWhere('title_en', 'like', "%{$term}%")
+                ->orWhereHas('author', fn (Builder $a) => $a->search($term))
                 ->orWhereHas('category', fn (Builder $c) => $c->where('name_ar', 'like', "%{$term}%")
                     ->orWhere('name_en', 'like', "%{$term}%"));
         });

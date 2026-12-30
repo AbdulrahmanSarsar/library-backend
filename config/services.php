@@ -14,6 +14,10 @@ return [
     |
     */
 
+    'translation' => ['key' => env('CATALOG_TRANSLATION_API_KEY')],
+
+    'firebase' => ['credentials' => env('FIREBASE_CREDENTIALS')],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

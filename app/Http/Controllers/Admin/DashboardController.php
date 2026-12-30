@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\OrderStatus;
-use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Services\AdminReportService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -50,31 +50,42 @@ class DashboardController extends Controller
         return view('admin.borrowers', compact('borrowers', 'search'));
     }
 
-    public function reports(Request $request): View
+    public function reports(Request $request, AdminReportService $reportService): View
     {
-        $period = in_array($request->input('period'), ['day', 'week', 'month'], true) ? $request->input('period') : 'month';
-        $start = match ($period) {
-            'day' => today(),
-            'week' => today()->subDays(6),
-            default => today()->subDays(29),
-        };
-        $orders = Order::where('created_at', '>=', $start);
-        $items = OrderItem::whereHas('order', fn ($q) => $q->where('created_at', '>=', $start)->whereIn('status', [OrderStatus::Sent, OrderStatus::Received]));
-        $stats = collect(OrderStatus::cases())->map(fn ($status) => ['label' => $status->label(), 'count' => (clone $orders)->where('status', $status)->count()]);
-        $monthly = collect(range(5, 0))->map(function ($offset) {
-            $month = today()->startOfMonth()->subMonths($offset);
-            $count = OrderItem::whereHas('order', fn ($q) => $q->whereBetween('created_at', [$month, $month->copy()->endOfMonth()])->whereIn('status', [OrderStatus::Sent, OrderStatus::Received]))->sum('quantity');
+        $validated = $request->validate([
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'period' => ['nullable', 'in:day,week,month,all'],
+        ]);
 
-            return ['label' => $month->format('m/Y'), 'count' => $count];
-        });
-        $top = (clone $items)->selectRaw('book_id, SUM(quantity) as total')->groupBy('book_id')->orderByDesc('total')->with('book.author')->limit(10)->get();
-        $total = (clone $orders)->where('payment_status', PaymentStatus::Paid)->sum('total_price');
-        $count = $orders->count();
-        $quantity = $items->sum('quantity');
+        $period = $validated['period'] ?? 'all';
+        [$start, $end] = $reportService->resolveRange(
+            $validated['from'] ?? null,
+            $validated['to'] ?? null,
+            $period
+        );
+
+        $report = $reportService->build($start, $end, $period);
+
+        $data = [
+            'period' => $period,
+            'from' => $start?->toDateString(),
+            'to' => $end?->toDateString(),
+            'start' => $start,
+            'total' => $report['paid_revenue'],
+            'count' => $report['total_orders'],
+            'quantity' => $report['total_books'],
+            'unreturned_books' => $report['unreturned_books'],
+            'stats' => $report['stats'],
+            'monthly' => $report['monthly'],
+            'top' => $report['top_books'],
+            'peak_days' => $report['peak_days'],
+        ];
+
         if ($request->boolean('export')) {
-            return view('admin.reports-print', compact('period', 'start', 'total', 'count', 'quantity', 'stats', 'top'));
+            return view('admin.reports-print', $data);
         }
 
-        return view('admin.reports', compact('period', 'start', 'total', 'count', 'quantity', 'stats', 'monthly', 'top'));
+        return view('admin.reports', $data);
     }
 }

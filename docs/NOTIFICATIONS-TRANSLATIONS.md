@@ -1,0 +1,9 @@
+# Notifications, localization and reports
+
+- Upgrading existing databases adds optional English fields without altering original Arabic values, IDs, stock, covers or historical orders. English API responses fall back to the original text if a translation is absent.
+- Admins can enter English translations manually. For optional asynchronous catalog translation, explicitly configure a server-side Google Cloud Translation API key as `CATALOG_TRANSLATION_API_KEY`. The scheduler processes missing fields only; the manual command is `php artisan catalog:translate-missing`. No request is made without a configured key and failed translations remain missing. No external translation runs while saving an order or catalog entry.
+- In-app notifications are persisted after successful order transactions. Optional Firebase delivery requires `FIREBASE_CREDENTIALS` pointing to a service-account file outside the public web root. Never commit this file. Existing notification APIs are authenticated; a device registers its token after login and it is cleared on logout. This backend supports a single active push token per account.
+- Run Laravel's scheduler for return reminders and optional catalog translation. No real push delivery or external translation is needed to run the automated tests.
+- Unpaid preparing orders may be cancelled by their owner; admins can change an unpaid preparing order to cancelled. No stock is restored because it is only deducted when sent. Financial adjustments are not implicit.
+- Reports count sent/received copies, outstanding received loans and payment dates; the 6-month chart is an overview. Historical payment dates are backfilled only where status history proves them.
+- The additive migration is intentionally forward-only after use. Back up the database before deploying as usual; do not run `migrate:fresh` in production.

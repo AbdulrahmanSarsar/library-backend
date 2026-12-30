@@ -237,6 +237,25 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /profile/fcm-token:
+    post:
+      tags: [Profile]
+      operationId: updateFcmToken
+      summary: Register or clear the current device's push notification token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fcm_token]
+              properties:
+                fcm_token: { type: [string, 'null'], maxLength: 255 }
+      responses:
+        '200': { $ref: '#/components/responses/EmptyOk' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /categories:
     get:
       tags: [Catalog]
@@ -430,7 +449,7 @@ paths:
       operationId: confirmReceipt
       summary: Borrower confirms receipt (sent → received)
       description: |
-        The only transition a borrower may make is `sent → received`.
+        A borrower may confirm receipt (`sent → received`) or cancel an unpaid preparing order.
         Show the button only when `can_confirm_receipt` is true.
         Any other transition returns 409 `code: invalid_transition`.
       parameters:
@@ -443,7 +462,7 @@ paths:
               type: object
               required: [status]
               properties:
-                status: { type: string, const: received }
+                status: { type: string, enum: [received, cancelled] }
       responses:
         '200':
           description: Updated order.
@@ -458,6 +477,28 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+
+  /orders/{order}/cancel:
+    post:
+      tags: [Orders]
+      operationId: cancelOrder
+      summary: Cancel an unpaid preparing order belonging to the authenticated borrower
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: Cancelled order.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { $ref: '#/components/schemas/Order' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /borrowings:
     get:
@@ -754,7 +795,7 @@ components:
 
     OrderStatusValue:
       type: string
-      enum: [preparing, sent, received]
+      enum: [preparing, sent, received, cancelled]
 
     PaymentStatusValue:
       type: string
@@ -999,7 +1040,7 @@ components:
       required: [id, type, title, body, order_id, book_id, read_at, created_at]
       properties:
         id: { type: string, format: uuid }
-        type: { type: string, enum: [status_changed, return_reminder] }
+        type: { type: string, enum: [order_placed, order_cancelled, status_changed, return_reminder] }
         title: { type: string, description: In the user's saved locale. }
         body: { type: string }
         order_id: { type: [integer, 'null'], description: Open the order screen when set. }

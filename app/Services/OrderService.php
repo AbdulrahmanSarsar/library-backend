@@ -6,11 +6,14 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
+use App\Events\OrderCancelled;
+use App\Events\OrderPlaced;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\User;
+use App\Notifications\OrderStatusChangedNotification;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -93,6 +96,14 @@ class OrderService
                 ]);
             }
 
+            DB::afterCommit(function () use ($order) {
+                try {
+                    OrderPlaced::dispatch($order);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+
             return $order->load(['items.book.author', 'items.book.category', 'histories']);
         });
     }
@@ -111,6 +122,10 @@ class OrderService
             }
 
             if (! $from->canTransitionTo($to, $role)) {
+                throw new InvalidStatusTransitionException($from, $to);
+            }
+
+            if ($to === OrderStatus::Cancelled && $order->payment_status === PaymentStatus::Paid) {
                 throw new InvalidStatusTransitionException($from, $to);
             }
 
@@ -133,6 +148,18 @@ class OrderService
                 'created_at' => now(),
             ]);
 
+            DB::afterCommit(function () use ($order, $to) {
+                try {
+                    if ($to === OrderStatus::Cancelled) {
+                        OrderCancelled::dispatch($order);
+                    } else {
+                        $order->user->notify(new OrderStatusChangedNotification($order));
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+
             return $order->fresh(['items.book.author', 'items.book.category', 'histories']);
         });
     }
@@ -149,7 +176,11 @@ class OrderService
                 return $order->load(['items.book.author', 'items.book.category', 'histories']);
             }
 
+            if ($order->status === OrderStatus::Cancelled && $to === PaymentStatus::Paid) {
+                throw new InvalidStatusTransitionException($order->status, $order->status);
+            }
             $order->payment_status = $to;
+            $order->paid_at = $to === PaymentStatus::Paid ? now() : null;
             $order->save();
 
             $order->histories()->create([
@@ -185,7 +216,9 @@ class OrderService
             $book = $books->get($bookId);
 
             if (! $book) {
-                throw new RuntimeException("تعذر خصم المخزون: الكتاب #{$bookId} غير موجود.");
+                throw new RuntimeException(__('messages.stock_deduct_book_not_found', [
+                    'id' => $bookId,
+                ]));
             }
 
             if ($book->quantity < $requestedQty) {
@@ -198,7 +231,7 @@ class OrderService
 
     private function resolvePaymentReference(PaymentMethod $method, array $data): ?string
     {
-        return match ($method) {
+        return match ($method) {// هي النسخة الاحدث من السويتش
             PaymentMethod::Card => ($data['card_holder'] ?? '').' - ****'.($data['card_last4'] ?? ''),
             PaymentMethod::EWallet => $data['wallet_number'] ?? null,
             PaymentMethod::CashOnDelivery => null,

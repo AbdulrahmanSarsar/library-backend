@@ -22,7 +22,7 @@ class Category extends Model
     protected function name(): Attribute
     {
         return Attribute::get(
-            fn () => app()->getLocale() === 'en' ? $this->name_en : $this->name_ar
+            fn () => app()->getLocale() === 'en' ? ($this->name_en ?: $this->name_ar) : $this->name_ar
         );
     }
 
