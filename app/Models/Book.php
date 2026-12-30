@@ -42,25 +42,19 @@ class Book extends Model
             'quantity' => 'integer',
         ];
     }
+protected function title(): Attribute
+{
+    return Attribute::get(
+        fn () => app()->getLocale() === 'en' ? $this->title_en : $this->title_ar
+    );
+}
 
-    protected function title(): Attribute
-    {
-        return Attribute::get(
-            fn () => app()->getLocale() === 'en'
-                ? ($this->title_en ?: $this->title_ar)
-                : ($this->title_ar ?: $this->title_en)
-        );
-    }
-
-    protected function description(): Attribute
-    {
-        return Attribute::get(
-            fn () => app()->getLocale() === 'en'
-                ? ($this->description_en ?: $this->description_ar)
-                : ($this->description_ar ?: $this->description_en)
-        );
-    }
-
+protected function description(): Attribute
+{
+    return Attribute::get(
+        fn () => app()->getLocale() === 'en' ? $this->description_en : $this->description_ar
+    );
+}
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
@@ -99,9 +93,11 @@ class Book extends Model
     }
 
     public function scopeInCategory(Builder $q, int $id): Builder
-    {
-        return $q->where('category_id', $id);
-    }
+    {//هون كيو هو حامل الشروط 
+    //هون بدنا نرجع الكتب المتاحة هاد شرط يلي بالتصنيف معين 
+    //كيو هو شرط مع عدة شروط ممكن نضيفا 
+        return $q->where('category_id', $id);//هون فلترة للكتب حسب التصنيف مالنا منسدعينها بولا كونترولر 
+    }//وقت اكبس عتصنيف يطلعلي كل الكتب 
 
     protected function coverUrl(): Attribute
     {
@@ -117,6 +113,6 @@ class Book extends Model
 
     public function activeBorrowsCount(): int
     {
-        return (int) $this->orderItems()->activeBorrows()->sum('quantity');
+        return (int) $this->orderItems()->activeBorrows()->sum('quantity');//بتشوف عدد النسخ المستعارة من كل كتاب 
     }
 }

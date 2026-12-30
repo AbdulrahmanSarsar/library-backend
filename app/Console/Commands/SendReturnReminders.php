@@ -21,7 +21,7 @@ class SendReturnReminders extends Command
                 $q->whereIn(DB::raw('DATEDIFF(return_date, CURDATE())'), $days)
                   ->orWhere('return_date', '<', today());
             })
-            ->where(function ($q) {
+            ->where(function ($q) {//هي بتشتغل متل if وكمان بتشتغل من التحقق بقاعدة البيانات
                 $q->whereNull('last_reminded_at')
                   ->orWhere('last_reminded_at', '<', today());
             })
@@ -37,4 +37,5 @@ class SendReturnReminders extends Command
 
         return self::SUCCESS;
     }
+    //لايتم استدعاءه بايا كونترولر انما يتم استدعاءه مباشرة في راوت الكونسول 
 }

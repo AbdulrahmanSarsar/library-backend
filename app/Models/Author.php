@@ -30,24 +30,23 @@ class Author extends Model
         return $this->hasMany(Book::class);
     }
 
-    protected function name(): Attribute
-    {
-        return Attribute::get(
-            fn () => app()->getLocale() === 'en'
-                ? ($this->name_en ?: $this->name_ar)
-                : ($this->name_ar ?: $this->name_en)
-        );
-    }
+protected function name(): Attribute
+{
+    return Attribute::get(
+        fn () => app()->getLocale() === 'en'
+            ? $this->name_en
+            : $this->name_ar
+    );
+}
 
-    protected function bio(): Attribute
-    {
-        return Attribute::get(
-            fn () => app()->getLocale() === 'en'
-                ? ($this->bio_en ?: $this->bio_ar)
-                : ($this->bio_ar ?: $this->bio_en)
-        );
-    }
-
+protected function bio(): Attribute
+{
+    return Attribute::get(
+        fn () => app()->getLocale() === 'en'
+            ? $this->bio_en
+            : $this->bio_ar
+    );
+}
     public function scopeSearch(Builder $q, string $term): Builder
     {
         return $q->where(function (Builder $query) use ($term) {

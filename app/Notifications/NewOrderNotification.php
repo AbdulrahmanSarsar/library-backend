@@ -10,7 +10,7 @@ class NewOrderNotification extends Notification
 {
     use Queueable;
 
-    public function __construct(public Order $order)
+    public function __construct(public Order $order)//نحن رح نعرف انو الطلب هاد حيكون تحت مرموز له ب $this
     {
     }
 
@@ -31,3 +31,4 @@ class NewOrderNotification extends Notification
         ];
     }
 }
+//الليسنر هو يلي بنادي هاد

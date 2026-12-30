@@ -21,6 +21,7 @@ class BookController extends Controller
         $sort = $validated['sort'] ?? 'newest';
 
         $query = Book::with(['author:id,name_ar,name_en', 'category:id,name_ar,name_en'])
+            ->when($locale === 'en', fn ($q) => $q->whereNotNull('title_en')->where('title_en', '!=', ''))
             ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $validated['category_id']))
             ->when($request->filled('author_id'), fn ($q) => $q->where('author_id', $validated['author_id']))
             ->when((int) $available === 1, fn ($q) => $q->where('quantity', '>', 0))
@@ -54,7 +55,9 @@ class BookController extends Controller
         $locale = str_starts_with(strtolower($request->header('Accept-Language', 'ar')), 'en') ? 'en' : 'ar';
         app()->setLocale($locale);
 
-        $book = Book::with(['author:id,name_ar,name_en', 'category:id,name_ar,name_en'])->findOrFail($id);
+        $book = Book::with(['author:id,name_ar,name_en', 'category:id,name_ar,name_en'])
+            ->when($locale === 'en', fn ($q) => $q->whereNotNull('title_en')->where('title_en', '!=', ''))
+            ->findOrFail($id);
         // Favorites remain on-device until the backend feature is implemented.
         $favoriteIds = [];
 

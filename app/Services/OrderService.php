@@ -13,6 +13,8 @@ use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use App\Events\OrderPlaced;
+use App\Notifications\OrderStatusChangedNotification;
 
 class OrderService
 {
@@ -95,6 +97,10 @@ class OrderService
 
             return $order->load(['items.book.author', 'items.book.category', 'histories']);
         });
+        OrderPlaced::dispatch($order);
+
+        return $order;
+    
     }
 
     public function changeStatus(Order $order, OrderStatus $to, User $by): Order
@@ -135,6 +141,11 @@ class OrderService
 
             return $order->fresh(['items.book.author', 'items.book.category', 'histories']);
         });
+        if ($changed) {
+        $updatedOrder->user->notify(new OrderStatusChangedNotification($updatedOrder));
+    }
+
+    return $updatedOrder;
     }
 
     public function changePaymentStatus(Order $order, PaymentStatus $to, User $by): Order
@@ -198,7 +209,7 @@ class OrderService
 
     private function resolvePaymentReference(PaymentMethod $method, array $data): ?string
     {
-        return match ($method) {
+        return match ($method) {//هي النسخة الاحدث من السويتش 
             PaymentMethod::Card => ($data['card_holder'] ?? '').' - ****'.($data['card_last4'] ?? ''),
             PaymentMethod::EWallet => $data['wallet_number'] ?? null,
             PaymentMethod::CashOnDelivery => null,

@@ -24,15 +24,14 @@ class Category extends Model
         return $this->hasMany(Book::class);
     }
 
-    protected function name(): Attribute
-    {
-        return Attribute::get(
-            fn () => app()->getLocale() === 'en'
-                ? ($this->name_en ?: $this->name_ar)
-                : ($this->name_ar ?: $this->name_en)
-        );
-    }
-
+ protected function name(): Attribute
+{
+    return Attribute::get(
+        fn () => app()->getLocale() === 'en'
+            ? $this->name_en
+            : $this->name_ar
+    );
+}
     public function scopeSearch(Builder $q, string $term): Builder
     {
         return $q->where(function (Builder $query) use ($term) {

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ReturnController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\NotificationController;
 
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::view('/account-deletion', 'account-deletion')->name('account-deletion');
@@ -40,4 +41,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/search', [DashboardController::class, 'search'])->name('search');
     Route::get('/borrowers', [DashboardController::class, 'borrowers'])->name('borrowers');
     Route::get('/reports', [DashboardController::class, 'reports'])->name('reports');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
+    Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
 });

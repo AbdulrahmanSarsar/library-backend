@@ -11,8 +11,9 @@ class NotifyAdminsOfNewOrder
 {
     public function handle(OrderPlaced $event): void
     {
-        $order = $event->order->loadMissing('user');
-        $admins = User::admins()->get();
+        $order = $event->order->loadMissing('user');//هون معنا الطلب وعم نجيب المستخدم صاحب هاد الطلب 
+        $admins = User::admins()->get();//هون عم نجيب كل الادمنات الموجودين وابعتلن اشعار انو تم انشاءطلب جديد 
+        //من المستخدم احمد مثلا لهيك احتجت من الطلب جيب الاسم 
 
         if ($admins->isNotEmpty()) {
             Notification::send($admins, new NewOrderNotification($order));

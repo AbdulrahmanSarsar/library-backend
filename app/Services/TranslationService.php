@@ -15,7 +15,7 @@ class TranslationService
         try {
             return GoogleTranslate::trans($text, 'en', 'ar');
         } catch (\Throwable $e) {
-            return $text;
+            return null;
         }
     }
 }
