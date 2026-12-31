@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\PhoneOtpController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\SearchController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +44,8 @@ Route::prefix('v1')->middleware(['force.json', 'locale'])->group(function () {
 
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('auth/password/forgot', [PhoneOtpController::class, 'forgot'])->middleware('throttle:10,1');
+    Route::post('auth/password/reset', [PhoneOtpController::class, 'reset'])->middleware('throttle:10,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         // auth/logout, auth/me
@@ -66,6 +69,9 @@ Route::prefix('v1')->middleware(['force.json', 'locale'])->group(function () {
         Route::post('orders/{order}/cancel', [OrderController::class, 'cancel']);
         // Profile FCM Token
         Route::post('profile/fcm-token', [ProfileController::class, 'updateFcmToken']);
+        Route::post('profile/whatsapp-notifications/request', [PhoneOtpController::class, 'requestConsent'])->middleware('throttle:5,1');
+        Route::post('profile/whatsapp-notifications/confirm', [PhoneOtpController::class, 'confirmConsent'])->middleware('throttle:10,1');
+        Route::patch('profile/whatsapp-notifications', [PhoneOtpController::class, 'disableConsent']);
 
         // Notifications
         Route::get('notifications', [NotificationController::class, 'index']);

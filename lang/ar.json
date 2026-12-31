@@ -1,0 +1,7 @@
+{
+    "If the number is registered, a verification code will be sent.": "إذا كان الرقم مسجلاً، سيتم إرسال رمز التحقق.",
+    "If eligible, a verification code will be sent.": "سيتم إرسال رمز التحقق إذا كان الحساب مؤهلاً.",
+    "Verification is required to enable WhatsApp order updates.": "يجب التحقق من رقمك لتفعيل تحديثات الطلبات عبر واتساب.",
+    "The verification code is invalid or expired.": "رمز التحقق غير صحيح أو منتهي الصلاحية.",
+    "WhatsApp verification is temporarily unavailable. Please contact the library.": "التحقق عبر واتساب غير متاح مؤقتاً. يرجى التواصل مع المكتبة."
+}

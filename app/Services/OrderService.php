@@ -10,12 +10,16 @@ use App\Events\OrderCancelled;
 use App\Events\OrderPlaced;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidStatusTransitionException;
+use App\Jobs\SendOrderWhatsApp;
 use App\Models\Book;
 use App\Models\Order;
+use App\Models\OrderStatusHistory;
 use App\Models\User;
 use App\Notifications\OrderStatusChangedNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
+use Throwable;
 
 class OrderService
 {
@@ -80,7 +84,7 @@ class OrderService
 
             $order->items()->createMany($preparedItems);
 
-            $order->histories()->create([
+            $history = $order->histories()->create([
                 'changed_by' => $user->id,
                 'field' => 'status',
                 'from_value' => null,
@@ -96,10 +100,12 @@ class OrderService
                 ]);
             }
 
+            $this->queueWhatsApp($history, $user);
+
             DB::afterCommit(function () use ($order) {
                 try {
                     OrderPlaced::dispatch($order);
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     report($e);
                 }
             });
@@ -140,13 +146,15 @@ class OrderService
             $order->status = $to;
             $order->save();
 
-            $order->histories()->create([
+            $history = $order->histories()->create([
                 'changed_by' => $by->id,
                 'field' => 'status',
                 'from_value' => $from->value,
                 'to_value' => $to->value,
                 'created_at' => now(),
             ]);
+
+            $this->queueWhatsApp($history);
 
             DB::afterCommit(function () use ($order, $to) {
                 try {
@@ -155,7 +163,7 @@ class OrderService
                     } else {
                         $order->user->notify(new OrderStatusChangedNotification($order));
                     }
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     report($e);
                 }
             });
@@ -193,6 +201,42 @@ class OrderService
 
             return $order->fresh(['items.book.author', 'items.book.category', 'histories']);
         });
+    }
+
+    private function queueWhatsApp(OrderStatusHistory $history, ?User $user = null): void
+    {
+        try {
+            if (! app(YaSendClient::class)->enabled()) {
+                return;
+            }
+            $user ??= $history->order?->user;
+            if (! $user) {
+                return;
+            }
+            $fingerprint = SendOrderWhatsApp::fingerprint($user);
+            if ($fingerprint === null) {
+                return;
+            }
+
+            $historyId = $history->getKey();
+            DB::afterCommit(function () use ($historyId, $fingerprint) {
+                try {
+                    // Never make an external WhatsApp send part of the
+                    // HTTP transaction, even if the default queue is sync.
+                    SendOrderWhatsApp::dispatch($historyId, $fingerprint)->onConnection('database');
+                } catch (Throwable $exception) {
+                    Log::warning('Could not queue order WhatsApp notification.', [
+                        'history_id' => $historyId,
+                        'exception' => $exception::class,
+                    ]);
+                }
+            });
+        } catch (Throwable $exception) {
+            Log::warning('Could not prepare order WhatsApp notification.', [
+                'history_id' => $history->getKey(),
+                'exception' => $exception::class,
+            ]);
+        }
     }
 
     private function deductStock(Order $order): void

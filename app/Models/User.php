@@ -56,8 +56,23 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'whatsapp_notifications_enabled' => 'boolean',
+            'whatsapp_verified_at' => 'datetime',
 
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            // Consent belongs to the verified number, not a later replacement.
+            if ($user->isDirty('phone')) {
+                $user->forceFill([
+                    'whatsapp_notifications_enabled' => false,
+                    'whatsapp_verified_at' => null,
+                ]);
+            }
+        });
     }
 
     public function routeNotificationForFcm(): ?string

@@ -1,0 +1,76 @@
+diff --git a/main.py b/main.py
+index 3459b5b..cf4a691 100644
+--- a/main.py
++++ b/main.py
+@@ -46,22 +46,17 @@ async def lifespan(app: FastAPI):
+     from app.services.health_monitor import health_loop
+     from app.services.session_manager import reconcile_stale_sessions
+ 
++    if not os.environ.get("YASEND_MASTER_KEY"):
++        raise RuntimeError("Set YASEND_MASTER_KEY to a stable secret before starting")
+     settings.ensure_dirs()
+     await init_db()
+     await reconcile_stale_sessions()
+     stop_event = asyncio.Event()
+     task = asyncio.create_task(health_loop(settings.health_check_interval_sec, stop_event))
+     log.info("yasend.startup", version="1.0.0", port=settings.port)
+-    # Show the effective master key once at startup so operators never guess.
+-    if os.environ.get("YASEND_MASTER_KEY"):
+-        log.info("dashboard.url", url=f"http://localhost:{settings.port}/dashboard?key={settings.master_key}")
+-    else:
+-        log.warning(
+-            "master.key.auto_generated",
+-            warning="YASEND_MASTER_KEY was not set in .env; a random key was generated for this run. "
+-            f"Use it now: {settings.master_key} — restart with a fixed key in .env to keep it stable.",
+-        )
+-        log.info("dashboard.url", url=f"http://localhost:{settings.port}/dashboard?key={settings.master_key}")
++    # Never put privileged keys in startup/URL logs. Operators must configure
++    # and retain a stable master key in a protected env/secret file.
++    log.info("dashboard.url", url=f"http://localhost:{settings.port}/dashboard")
+     try:
+         yield
+     finally:
+@@ -161,8 +156,9 @@ async def dashboard_page():
+ 
+ @app.get("/dashboard/assets/{file_path:path}")
+ async def dashboard_assets(file_path: str):
+-    full = _dashboard_dir / "assets" / file_path
+-    if not full.is_file():
++    root = (_dashboard_dir / "assets").resolve()
++    full = (root / file_path).resolve()
++    if not full.is_relative_to(root) or not full.is_file():
+         raise HTTPException(status_code=404, detail="Asset not found")
+     mt = _ASSET_MIME_TYPES.get(full.suffix.lower()) or mimetypes.guess_type(str(full))[0] or "application/octet-stream"
+     return FileResponse(full, media_type=mt)
+@@ -170,8 +166,9 @@ async def dashboard_assets(file_path: str):
+ 
+ @app.get("/dashboard/{file_path:path}")
+ async def dashboard_static(file_path: str):
+-    full = _dashboard_dir / file_path
+-    if not full.is_file() or full.name == "index.html":
++    root = _dashboard_dir.resolve()
++    full = (root / file_path).resolve()
++    if not full.is_relative_to(root) or not full.is_file() or full.name == "index.html":
+         raise HTTPException(status_code=404, detail="Not found")
+     mt = _ASSET_MIME_TYPES.get(full.suffix.lower()) or mimetypes.guess_type(str(full))[0] or "application/octet-stream"
+     return FileResponse(full, media_type=mt)
+@@ -198,4 +195,5 @@ if __name__ == "__main__":
+     except ImportError:
+         loop = "asyncio"
+     logging.info("starting uvicorn (loop=%s) on port %s", loop, settings.port)
+-    uvicorn.run(app, host=settings.host, port=settings.port, loop=loop)
++    # The dashboard SSE auth can use a query key; don't log URL credentials.
++    uvicorn.run(app, host=settings.host, port=settings.port, loop=loop, access_log=False)
+diff --git a/tests/test_private_surface.py b/tests/test_private_surface.py
+new file mode 100644
+index 0000000..8573a3a
+--- /dev/null
++++ b/tests/test_private_surface.py
+@@ -0,0 +1,7 @@
++def test_dashboard_cannot_serve_files_outside_asset_tree(client):
++    for path in (
++        "/dashboard/%2e%2e/main.py",
++        "/dashboard/assets/%2e%2e/%2e%2e/main.py",
++        "/dashboard/%2e%2e/%2e%2e/etc/passwd",
++    ):
++        assert client.get(path).status_code == 404

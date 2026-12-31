@@ -1,0 +1,392 @@
+diff --git a/app/services/message_service.py b/app/services/message_service.py
+index b981364..c5b4474 100644
+--- a/app/services/message_service.py
++++ b/app/services/message_service.py
+@@ -15,6 +15,12 @@ from app.services.throttle import ThrottleBlock, get_throttle
+ from app.utils import jid_utils
+ 
+ MEDIA_TYPES = ("image", "video", "document", "audio")
++OTP_REDACTED = "[OTP redacted]"
++
++
++def _is_otp(req: SendMessageRequest) -> bool:
++    """Library OTP templates use the explicit otp_ prefix."""
++    return (req.templateKey or "").casefold().startswith("otp_")
+ 
+ 
+ async def _detect_type(req: SendMessageRequest) -> Optional[str]:
+@@ -70,6 +76,8 @@ async def send_message(session: dict[str, Any], req: SendMessageRequest) -> dict
+     msg_type = await _detect_type(req)
+     if msg_type is None:
+         raise BridgeError("No message content provided (text or media URL)", "INVALID_MESSAGE")
++    if _is_otp(req) and msg_type != "text":
++        raise BridgeError("Sensitive messages must be text-only", "INVALID_MESSAGE")
+     is_media = msg_type in MEDIA_TYPES
+ 
+     # --- connection check (fail fast before safety gates) ---
+@@ -138,6 +146,7 @@ async def send_message(session: dict[str, Any], req: SendMessageRequest) -> dict
+     params: dict[str, Any] = {"to": recipient, "type": msg_type, "caption": req.caption or ""}
+     if msg_type == "text":
+         params["text"] = req.text
++        params["sensitive"] = _is_otp(req)
+     elif msg_type == "image":
+         params["imageUrl"] = req.imageUrl
+     elif msg_type == "video":
+@@ -155,12 +164,17 @@ async def send_message(session: dict[str, Any], req: SendMessageRequest) -> dict
+     except BridgeError as exc:
+         await health_monitor.record_send_result(sid, ok=False)
+         took = (time.monotonic() - start) * 1000
+-        await audit(sid, f"send_{msg_type}", "error", str(exc), took_ms=took, target=jid_utils.mask_phone(recipient))
++        await audit(sid, f"send_{msg_type}", "error",
++                    "Sensitive send failed" if _is_otp(req) else str(exc),
++                    took_ms=took, target=jid_utils.mask_phone(recipient))
+         # Fallback for OTP traffic on any send failure.
+         if req.templateKey and fallback_enabled():
+             phone = jid_utils.jid_to_phone(recipient)
+             ok = await fallback_service.get_provider(fallback_backend()).send_text(phone, req.text or "")
+             log.info("fallback.triggered", session_id=sid, ok=ok)
++        if _is_otp(req):
++            code = "WORKER_TIMEOUT" if exc.code == "WORKER_TIMEOUT" else "WHATSAPP_ERROR"
++            raise BridgeError("Sensitive send failed", code) from None
+         raise
+ 
+     throttle.mark_sent(recipient)
+@@ -168,6 +182,12 @@ async def send_message(session: dict[str, Any], req: SendMessageRequest) -> dict
+         throttle.mark_media_sent()
+ 
+     msg_id = (resp.get("key") or {}).get("id") or resp.get("id") or ""
++    if not msg_id:
++        # An ambiguous acknowledgement must not be presented as successful.
++        # Do not retry: it may already have reached WhatsApp.
++        await audit(sid, f"send_{msg_type}", "error", "Missing provider message ID",
++                    target=jid_utils.mask_phone(recipient))
++        raise BridgeError("Provider did not confirm a message ID", "WHATSAPP_ERROR")
+     took = (time.monotonic() - start) * 1000
+     await _store_message(sid, msg_id, recipient, msg_type, req, status="sent")
+     await health_monitor.record_send_result(sid, ok=True)
+@@ -211,8 +231,11 @@ async def _store_message(sid: str, msg_id: str, recipient: str, msg_type: str,
+                          req: SendMessageRequest, status: str) -> None:
+     if not msg_id:
+         return
+-    content = {"text": req.text or req.caption or ""}
+-    if msg_type == "image":
++    if _is_otp(req):
++        content = {"text": OTP_REDACTED}
++    else:
++        content = {"text": req.text or req.caption or ""}
++    if not _is_otp(req) and msg_type == "image":
+         content["imageUrl"] = req.imageUrl
+     if msg_type == "video":
+         content["videoUrl"] = req.videoUrl
+@@ -253,6 +276,17 @@ async def handle_incoming(sid: str, data: dict[str, Any]) -> None:
+     remote = key.get("remoteJid") or ""
+     ts = data.get("messageTimestamp")
+     from_me = bool(key.get("fromMe"))
++    # An outbound echo does not include templateKey and may arrive before
++    # the REST send has returned. Never persist or forward its raw body.
++    # INSERT OR IGNORE also preserves the redaction and template metadata
++    # for an API-originated message that was already stored.
++    if from_me:
++        await execute(
++            """INSERT OR IGNORE INTO messages (id, session_id, remote_jid, from_me, message_type, content,
++               status, timestamp, created_at) VALUES (?, ?, ?, 1, 'other', '{}', 'sent', ?, datetime('now'))""",
++            (msg_id, sid, remote, int(ts) if ts else int(time.time())),
++        )
++        return
+     text = _extract_text(data)
+     msg_type = "text" if text else "other"
+     await execute(
+@@ -275,8 +309,12 @@ async def handle_message_update(sid: str, data: dict[str, Any]) -> None:
+     msg_id = key.get("id") or ""
+     status = update.get("status")
+     if msg_id and status:
++        # A send status event can carry provider errors containing message
++        # bodies. Never store those values for outbound messages.
++        row = await fetch_one("SELECT from_me FROM messages WHERE id = ? AND session_id = ?", (msg_id, sid))
++        failure = None if key.get("fromMe") or not row or row.get("from_me") else update.get("failure") or update.get("error")
+         await execute("UPDATE messages SET status = ?, failure_reason = ? WHERE id = ? AND session_id = ?",
+-                      (status, update.get("failure") or update.get("error"), msg_id, sid))
++                      (status, failure, msg_id, sid))
+         await _dispatch_webhooks(sid, "message.status", {"id": msg_id, "status": status})
+         if status == "ERROR":
+             await health_monitor.record_send_result(sid, ok=False)
+@@ -357,6 +395,9 @@ async def get_message_info(sid: str, msg_id: str) -> dict[str, Any] | None:
+ 
+ 
+ async def edit_message(sid: str, msg_id: str, text: str) -> dict[str, Any]:
++    row = await fetch_one("SELECT template_key FROM messages WHERE id = ? AND session_id = ?", (msg_id, sid))
++    if row and (row.get("template_key") or "").casefold().startswith("otp_"):
++        raise BridgeError("Sensitive messages cannot be edited", "INVALID_MESSAGE")
+     await session_manager.proxy(sid, "editMessage", {"msgId": msg_id, "text": text})
+     await execute("UPDATE messages SET content = ?, updated_at = datetime('now') WHERE id = ? AND session_id = ?",
+                   (__import__("json").dumps({"text": text}), msg_id, sid))
+diff --git a/tests/test_health.py b/tests/test_health.py
+index c934a2d..27cf763 100644
+--- a/tests/test_health.py
++++ b/tests/test_health.py
+@@ -1,17 +1,19 @@
+ """Unit tests for health score computation."""
++from datetime import datetime, timezone
++
+ from app.services.health_monitor import _backoff_for, _compute_score
+ 
+ 
+ def test_healthy():
+     h = {"delivery_rate_24h": 1.0, "read_rate_24h": 1.0, "disconnect_count_24h": 0,
+-         "last_incoming_msg_at": "2026-08-08T10:00:00+00:00", "consecutive_failures": 0}
++         "last_incoming_msg_at": datetime.now(timezone.utc).isoformat(), "consecutive_failures": 0}
+     score, status = _compute_score(h)
+     assert score >= 95 and status == "healthy"
+ 
+ 
+ def test_failed_deliveries_hurt():
+     h = {"delivery_rate_24h": 0.5, "read_rate_24h": 1.0, "disconnect_count_24h": 0,
+-         "last_incoming_msg_at": "2026-08-08T10:00:00+00:00", "consecutive_failures": 0}
++         "last_incoming_msg_at": datetime.now(timezone.utc).isoformat(), "consecutive_failures": 0}
+     score, status = _compute_score(h)
+     assert score <= 80 and score >= 55
+     assert status in ("monitor", "throttled")
+diff --git a/tests/test_messages.py b/tests/test_messages.py
+index 6595363..0589af8 100644
+--- a/tests/test_messages.py
++++ b/tests/test_messages.py
+@@ -2,6 +2,8 @@
+ import pytest
+ 
+ import app.services.session_manager as sm
++from app.services import message_service
++from app.services.bridge import BridgeError
+ import sqlite3
+ 
+ 
+@@ -77,6 +79,10 @@ def test_template_key_send_succeeds(client, connected_session):
+                     json={"to": "20123456789", "text": "Your code is 483920.", "templateKey": "otp_login"}, headers=h)
+     assert r.status_code == 200, str(r.json())
+     assert r.json()["id"] == "FAKE_MSG_1"
++    info = client.get("/api/messages/FAKE_MSG_1/info", headers=h).json()
++    assert info["templateKey"] == "otp_login"
++    assert info["content"]["text"] == "[OTP redacted]"
++    assert "483920" not in str(info)
+ 
+ 
+ def test_invalid_jid_400(client, connected_session):
+@@ -102,3 +108,86 @@ def test_on_whatsapp_proxied(client, connected_session):
+     r = client.get("/api/on-whatsapp/20123456789", headers=h)
+     assert r.status_code == 200
+     assert r.json()["exists"] is True
++
++
++def test_outbound_otp_echo_before_and_after_send(client, connected_session):
++    sid = connected_session["id"]
++    _unlock(sid)
++    h = {"X-Api-Key": connected_session["apiKey"]}
++    otp = "671239"
++    event = {
++        "key": {"id": "FAKE_MSG_1", "remoteJid": "20123456789@s.whatsapp.net", "fromMe": True},
++        "message": {"extendedTextMessage": {"text": f"Your code is {otp}"}},
++        "messageTimestamp": 1,
++    }
++    client.portal.call(message_service.handle_incoming, sid, event)
++    before = client.get("/api/messages/FAKE_MSG_1/info", headers=h).json()
++    assert otp not in str(before)
++    sent = client.post("/api/send-message", headers=h, json={
++        "to": "20123456789", "text": f"Your code is {otp}", "templateKey": "otp_password_reset",
++    })
++    assert sent.status_code == 200
++    client.portal.call(message_service.handle_incoming, sid, event)
++    after = client.get("/api/messages/FAKE_MSG_1/info", headers=h).json()
++    assert after["content"] == {"text": "[OTP redacted]"}
++    assert after["templateKey"] == "otp_password_reset"
++    assert otp not in str(after)
++    client.portal.call(message_service.handle_message_update, sid, {
++        "key": event["key"],
++        "update": {"status": "ERROR", "error": f"provider error {otp}"},
++    })
++    import os
++    with sqlite3.connect(os.environ["YASEND_DB_PATH"]) as conn:
++        content, failure = conn.execute(
++            "SELECT content, failure_reason FROM messages WHERE id = ?",
++            ("FAKE_MSG_1",),
++        ).fetchone()
++        assert otp not in content
++        assert failure is None
++
++
++def test_otp_provider_error_is_redacted(client, connected_session, monkeypatch):
++    sid = connected_session["id"]
++    _unlock(sid)
++    otp = "798123"
++    old_bridge = sm._bridges[sid]
++
++    class ErrorBridge(FakeBridge):
++        async def send(self, action, params=None, timeout=None):
++            if action == "sendMessage":
++                assert params["sensitive"] is True
++                raise BridgeError(f"Provider rejected {params['text']}", "WORKER_TIMEOUT")
++            return await super().send(action, params, timeout)
++
++    monkeypatch.setitem(sm._bridges, sid, ErrorBridge())
++    r = client.post("/api/send-message", headers={"X-Api-Key": connected_session["apiKey"]}, json={
++        "to": "20123456789", "text": f"Your code is {otp}", "templateKey": "otp_optin",
++    })
++    assert r.status_code == 504
++    assert r.json()["error"]["code"] == "WORKER_TIMEOUT"
++    assert otp not in r.text
++    import os
++    with sqlite3.connect(os.environ["YASEND_DB_PATH"]) as conn:
++        logs = conn.execute("SELECT detail FROM action_log WHERE session_id=?", (sid,)).fetchall()
++        assert otp not in str(logs)
++    monkeypatch.setitem(sm._bridges, sid, old_bridge)
++
++
++def test_missing_provider_id_fails_closed(client, connected_session, monkeypatch):
++    sid = connected_session["id"]
++    _unlock(sid)
++    old_bridge = sm._bridges[sid]
++
++    class MissingIdBridge(FakeBridge):
++        async def send(self, action, params=None, timeout=None):
++            if action == "sendMessage":
++                return {"key": {}}
++            return await super().send(action, params, timeout)
++
++    monkeypatch.setitem(sm._bridges, sid, MissingIdBridge())
++    r = client.post("/api/send-message", headers={"X-Api-Key": connected_session["apiKey"]}, json={
++        "to": "20123456789", "text": "Your order is ready",
++    })
++    assert r.status_code == 400
++    assert "message ID" in r.json()["error"]["message"]
++    monkeypatch.setitem(sm._bridges, sid, old_bridge)
+diff --git a/worker/handlers/messaging.js b/worker/handlers/messaging.js
+index 19af5b8..5fdfee4 100644
+--- a/worker/handlers/messaging.js
++++ b/worker/handlers/messaging.js
+@@ -101,6 +101,14 @@ async function downloadToTemp(url, maxBytes) {
+   return tmp;
+ }
+ 
++function sentKey(message) {
++  // Baileys sendMessage resolves to a WAMessage (not a message key). Return
++  // only the key metadata, never the nested plaintext message.
++  const key = message && message.key;
++  if (!key || !key.id) throw new Error('Provider did not confirm a message ID');
++  return { id: key.id, remoteJid: key.remoteJid, fromMe: key.fromMe };
++}
++
+ async function sendMessage(sock, params, mediaDir) {
+   if (!sock) throw new Error('Session is not connected');
+   const { to, type, text, caption } = params;
+@@ -111,8 +119,8 @@ async function sendMessage(sock, params, mediaDir) {
+       const quoted = { remoteJid: to, id: params.quotedMessageId };
+       content.contextInfo = { quotedMessage: { conversation: '' }, quotedMessageId: params.quotedMessageId };
+     }
+-    const key = await sock.sendMessage(to, content);
+-    return { key };
++    const message = await sock.sendMessage(to, content);
++    return { key: sentKey(message) };
+   }
+ 
+   const url = params[`${type}Url`];
+@@ -121,13 +129,13 @@ async function sendMessage(sock, params, mediaDir) {
+   const tmp = await downloadToTemp(url, maxBytes);
+   try {
+     const buffer = fs.readFileSync(tmp);
+-    const key = await sock.sendMessage(to, {
++    const message = await sock.sendMessage(to, {
+       [type]: buffer,
+       caption: caption || undefined,
+       fileName: params.fileName || path.basename(url.split('?')[0]) || undefined,
+       mimetype: params.mimeType || undefined,
+     });
+-    return { key };
++    return { key: sentKey(message) };
+   } finally {
+     fs.unlinkSync(tmp);
+   }
+diff --git a/worker/worker.js b/worker/worker.js
+index 8561598..3ab82dd 100644
+--- a/worker/worker.js
++++ b/worker/worker.js
+@@ -134,7 +134,9 @@ async function startSocket() {
+   sock = makeWASocket({
+     version,
+     auth: state,
+-    logger,
++    // The provider logger can serialize message payloads and credentials.
++    // Our own worker lifecycle events stay enabled.
++    logger: logger.child({}, { level: "silent" }),
+     // A realistic browser fingerprint matters: WhatsApp rejects linking from
+     // unusual custom device names with "Couldn't link device".
+     browser: Browsers.appropriate('Chrome'),
+@@ -267,10 +269,11 @@ async function startSocket() {
+   sock.ev.on('messages.upsert', ({ messages }) => {
+     for (const m of messages || []) {
+       if (m.key && m.key.id) msgJids.set(m.key.id, m.key.remoteJid);
+-      handlers.media.cacheIncoming(m.key, m);
++      const fromMe = Boolean(m.key && m.key.fromMe);
++      if (!fromMe) handlers.media.cacheIncoming(m.key, m);
+       broadcast('incomingMessage', {
+         key: m.key || {},
+-        message: m.message || {},
++        message: fromMe ? {} : (m.message || {}),
+         messageTimestamp: m.messageTimestamp || Math.floor(Date.now() / 1000),
+       });
+     }
+@@ -278,7 +281,11 @@ async function startSocket() {
+ 
+   sock.ev.on('messages.update', (updates) => {
+     for (const u of updates || []) {
+-      broadcast('messageUpdate', { key: u.key || {}, update: u.update || {} });
++      const fromMe = Boolean(u.key && u.key.fromMe);
++      broadcast('messageUpdate', {
++        key: u.key || {},
++        update: fromMe ? { status: u.update && u.update.status } : (u.update || {}),
++      });
+     }
+   });
+ 
+@@ -442,8 +449,13 @@ async function dispatch(conn, msg) {
+     reply(conn, id, true, result);
+     logger.info({ action, took: Date.now() - start, session: SESSION_ID }, 'action ok');
+   } catch (err) {
+-    logger.error({ err, action }, 'action failed');
+-    fail(conn, id, err);
++    if (action === 'sendMessage' && params && params.sensitive === true) {
++      logger.error({ action }, 'sensitive send failed');
++      reply(conn, id, false, undefined, { code: 'WHATSAPP_ERROR', message: 'Sensitive send failed' });
++    } else {
++      logger.error({ err, action }, 'action failed');
++      fail(conn, id, err);
++    }
+   }
+ }
+ 
+diff --git a/tests/message_worker.test.cjs b/tests/message_worker.test.cjs
+new file mode 100644
+index 0000000..3436747
+--- /dev/null
++++ b/tests/message_worker.test.cjs
+@@ -0,0 +1,23 @@
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const { sendMessage } = require('../worker/handlers/messaging.js');
++
++test('normalizes real Baileys WAMessage shape and never returns message body', async () => {
++  const otp = '412893';
++  const sock = {
++    async sendMessage(to, content) {
++      assert.equal(content.text, otp);
++      return {key: {id: 'fake-msg-id', remoteJid: to, fromMe: true}, message: {conversation: otp}};
++    },
++  };
++  const result = await sendMessage(sock, {type: 'text', to: '123@s.whatsapp.net', text: otp}, null);
++  assert.equal(result.key.id, 'fake-msg-id');
++  assert.equal(result.key.remoteJid, '123@s.whatsapp.net');
++  assert.ok(!JSON.stringify(result).includes(otp));
++});
++
++test('missing Baileys response ID is a failure, not blind acknowledgement', async () => {
++  const sock = { async sendMessage() { return undefined; } };
++  await assert.rejects(sendMessage(sock, {type:'text',to:'123@s.whatsapp.net',text:'test'}, null),
++    /did not confirm a message ID/);
++});

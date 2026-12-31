@@ -132,6 +132,57 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /auth/password/forgot:
+    post:
+      tags: [Auth]
+      operationId: forgotPassword
+      summary: Request a password recovery verification code by WhatsApp
+      security: []
+      description: Returns a generic acceptance for registered, unknown and throttled phone numbers. Codes expire in five minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, example: '+963991234567' }
+      responses:
+        '202':
+          description: Accepted without disclosing account existence or guaranteeing delivery.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: WhatsApp OTP service is not available.
+
+  /auth/password/reset:
+    post:
+      tags: [Auth]
+      operationId: resetPassword
+      summary: Consume a one-time code and change the password
+      security: []
+      description: Invalid, expired or exhausted codes return 422. Success revokes all existing account access tokens.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code, password, password_confirmation]
+              properties:
+                phone: { type: string }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+                password: { type: string, minLength: 8, maxLength: 16 }
+                password_confirmation: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/EmptyOk' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /auth/logout:
     post:
       tags: [Auth]
@@ -234,6 +285,69 @@ paths:
                 locale: { $ref: '#/components/schemas/Locale' }
       responses:
         '200': { $ref: '#/components/responses/EmptyOk' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /profile/whatsapp-notifications/request:
+    post:
+      tags: [Profile]
+      operationId: requestWhatsAppConsent
+      summary: Request a verification code to enable transactional WhatsApp order updates
+      responses:
+        '202':
+          description: Accepted; success does not guarantee message delivery.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: WhatsApp OTP service is not available.
+
+  /profile/whatsapp-notifications/confirm:
+    post:
+      tags: [Profile]
+      operationId: confirmWhatsAppConsent
+      summary: Verify the account number and opt in to transactional order updates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Verified and opted in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /profile/whatsapp-notifications:
+    patch:
+      tags: [Profile]
+      operationId: disableWhatsAppConsent
+      summary: Opt out of transactional WhatsApp order updates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean, const: false }
+      responses:
+        '200':
+          description: Opted out.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
@@ -834,12 +948,13 @@ components:
 
     User:
       type: object
-      required: [id, name, phone, locale, avatar_url, address]
+      required: [id, name, phone, locale, avatar_url, address, whatsapp_notifications_enabled]
       properties:
         id: { type: integer }
         name: { type: string }
         phone: { type: string, description: Normalized international form., example: '+963991234567' }
         locale: { $ref: '#/components/schemas/Locale' }
+        whatsapp_notifications_enabled: { type: boolean, description: Verified opt-in to transactional order messages. }
         avatar_url: { type: [string, 'null'], format: uri }
         address: { $ref: '#/components/schemas/Address' }
 

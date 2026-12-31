@@ -19,6 +19,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'phone' => $this->phone,
             'locale' => $this->locale,
+            'whatsapp_notifications_enabled' => (bool) $this->whatsapp_notifications_enabled,
             'avatar_url' => $this->avatar_path ? asset('storage/'.$this->avatar_path) : null,
             'address' => $this->address_text !== null && $this->latitude !== null && $this->longitude !== null
                 ? [

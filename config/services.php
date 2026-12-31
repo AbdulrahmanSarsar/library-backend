@@ -18,6 +18,13 @@ return [
 
     'firebase' => ['credentials' => env('FIREBASE_CREDENTIALS')],
 
+    'yasend' => [
+        'enabled' => env('YASEND_ENABLED', false),
+        'otp_enabled' => env('YASEND_OTP_ENABLED', false),
+        'base_url' => env('YASEND_BASE_URL'),
+        'api_key' => env('YASEND_API_KEY'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
