@@ -18,6 +18,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'phone' => $this->phone,
+            'email' => $this->email,
+            'email_verified' => $this->email !== null && $this->email_verified_at !== null,
             'locale' => $this->locale,
             'avatar_url' => $this->avatar_path ? asset('storage/'.$this->avatar_path) : null,
             'address' => $this->address_text !== null && $this->latitude !== null && $this->longitude !== null

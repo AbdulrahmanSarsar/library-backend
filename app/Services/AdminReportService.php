@@ -57,9 +57,22 @@ class AdminReportService
 
         $totalBooks = (int) (clone $itemsQuery)->sum('quantity');
         $unreturnedBooks = (int) (clone $itemsQuery)->activeBorrows()->sum('quantity');
+        $rentalBooks = (int) (clone $itemsQuery)->where('transaction_type', 'rent')->sum('quantity');
+        $saleBooks = (int) (clone $itemsQuery)->where('transaction_type', 'sale')->sum('quantity');
+
+        // Paid item values are allocated by the immutable order-line type,
+        // independent of a later catalog edit or a mixed order's total.
+        $paidItemsQuery = OrderItem::query()->whereHas('order', function (Builder $q) use ($start, $end) {
+            $q->where('payment_status', PaymentStatus::Paid->value)
+                ->where('status', '!=', OrderStatus::Cancelled->value);
+            $this->applyDateRange($q, $start, $end, 'paid_at');
+        });
+        $paidRentRevenue = (float) (clone $paidItemsQuery)->where('transaction_type', 'rent')->sum(DB::raw('unit_price * quantity'));
+        $paidSaleRevenue = (float) (clone $paidItemsQuery)->where('transaction_type', 'sale')->sum(DB::raw('unit_price * quantity'));
 
         $topBooks = (clone $itemsQuery)
             ->select('book_id', DB::raw('SUM(quantity) as total'))
+            ->selectRaw('SUM(CASE WHEN transaction_type = ? THEN quantity ELSE 0 END) as rented, SUM(CASE WHEN transaction_type = ? THEN quantity ELSE 0 END) as sold', ['rent', 'sale'])
             ->groupBy('book_id')
             ->orderByDesc('total')
             ->with('book.author')
@@ -70,15 +83,18 @@ class AdminReportService
             $monthStart = now()->startOfMonth()->subMonths($offset);
             $monthEnd = $monthStart->copy()->endOfMonth();
 
-            $count = OrderItem::query()
+            $query = OrderItem::query()
                 ->whereHas('order', fn (Builder $q) => $q
                     ->whereIn('status', [OrderStatus::Sent->value, OrderStatus::Received->value])
-                    ->whereBetween('created_at', [$monthStart, $monthEnd]))
-                ->sum('quantity');
+                    ->whereBetween('created_at', [$monthStart, $monthEnd]));
+            $rented = (int) (clone $query)->where('transaction_type', 'rent')->sum('quantity');
+            $sold = (int) (clone $query)->where('transaction_type', 'sale')->sum('quantity');
 
             return [
                 'label' => $monthStart->format('m/Y'),
-                'count' => (int) $count,
+                'count' => $rented + $sold,
+                'rent_count' => $rented,
+                'sale_count' => $sold,
             ];
         });
 
@@ -100,6 +116,10 @@ class AdminReportService
             'total_orders' => $totalOrders,
             'total_books' => $totalBooks,
             'paid_revenue' => $paidRevenue,
+            'rental_books' => $rentalBooks,
+            'sale_books' => $saleBooks,
+            'paid_rent_revenue' => $paidRentRevenue,
+            'paid_sale_revenue' => $paidSaleRevenue,
             'unreturned_books' => $unreturnedBooks,
             'stats' => $stats,
             'monthly' => $monthly,

@@ -36,7 +36,11 @@
         ['المقبوضات خلال الفترة', number_format($total, 2).' ل.س'],
         ['عدد الطلبات', $count],
         ['النسخ المرسلة والمستلمة', $quantity],
-        ['النسخ المستلمة غير المُرجعة', $unreturned_books ?? 0],
+        ['نسخ الاستعارة غير المُرجعة بعد الاستلام', $unreturned_books ?? 0],
+        ['نسخ الاستعارة المرسلة أو المستلمة', $rental_books],
+        ['نسخ البيع المرسلة أو المستلمة', $sale_books],
+        ['قيمة بنود الاستعارة المدفوعة', number_format($paid_rent_revenue, 2).' ل.س'],
+        ['قيمة بنود البيع المدفوعة', number_format($paid_sale_revenue, 2).' ل.س'],
     ] as [$label,$value])
         <div class="card p-6">
             <p class="muted text-sm">{{ $label }}</p>
@@ -65,14 +69,17 @@
     </section>
 
     <section class="card p-6">
-        <h3 class="font-bold mb-4">الكتب المستعارة شهرياً · 6 أشهر</h3>
-        @include('admin.partials.chart',['values'=>$monthly])
+        <h3 class="font-bold mb-4">الكتب المرسلة أو المستلمة شهرياً · 6 أشهر</h3>
+        <h4 class="text-sm font-bold mt-4">استعارة</h4>
+        @include('admin.partials.chart',['values'=>$monthly->map(fn($month)=>['label'=>$month['label'],'count'=>$month['rent_count']])])
+        <h4 class="text-sm font-bold mt-4">بيع</h4>
+        @include('admin.partials.chart',['values'=>$monthly->map(fn($month)=>['label'=>$month['label'],'count'=>$month['sale_count']])])
     </section>
 </div>
 
 <section class="card overflow-hidden">
     <div class="p-5 flex justify-between items-center">
-        <h3 class="font-bold">الأكثر استعارة</h3>
+        <h3 class="font-bold">الأكثر طلباً</h3>
         <a class="text-sm font-bold text-[var(--primary)]" href="{{ route('admin.books.index') }}">عرض الكتب</a>
     </div>
     <div class="overflow-x-auto">
@@ -81,7 +88,7 @@
                 <tr>
                     <th>الكتاب</th>
                     <th>المؤلف</th>
-                    <th>النسخ</th>
+                    <th>نسخ الاستعارة</th><th>نسخ البيع</th>
                 </tr>
             </thead>
             <tbody>
@@ -98,11 +105,11 @@
                             </div>
                         </td>
                         <td>{{ $item->book?->author?->name ?? '—' }}</td>
-                        <td>{{ $item->total }}</td>
+                        <td>{{ $item->rented }}</td><td>{{ $item->sold }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="3" class="text-center muted">لا توجد استعارات خلال الفترة</td>
+                        <td colspan="4" class="text-center muted">لا توجد طلبات مكتملة الإرسال خلال الفترة</td>
                     </tr>
                 @endforelse
             </tbody>

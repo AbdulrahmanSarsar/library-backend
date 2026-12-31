@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,10 +17,18 @@ class OrderItem extends Model
         'book_id',
         'quantity',
         'unit_price',
+        'transaction_type',
         'return_date',
         'returned_at',
         'last_reminded_at',
     ];
+
+    protected function transactionType(): Attribute
+    {
+        // Keep the accessor default on unsaved instances without causing
+        // pre-feature historical seed migrations to insert a missing column.
+        return Attribute::get(fn (?string $value) => $value ?? 'rent');
+    }
 
     protected function casts(): array
     {
@@ -44,12 +53,21 @@ class OrderItem extends Model
 
     public function scopeActiveBorrows(Builder $query): Builder
     {
-        return $query->whereNull('returned_at')
+        return $query->where('transaction_type', 'rent')->whereNotNull('return_date')->whereNull('returned_at')
             ->whereHas('order', fn (Builder $q) => $q->where('status', 'received'));
     }
 
-    public function daysLeft(): int
+    public function isRental(): bool
     {
+        return $this->transaction_type === 'rent';
+    }
+
+    public function daysLeft(): ?int
+    {
+        if (! $this->isRental() || ! $this->return_date) {
+            return null;
+        }
+
         return (int) now()->startOfDay()->diffInDays($this->return_date->startOfDay(), false);
     }
 

@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
             ['phone' => '+963900000001'],
             [
                 'name' => 'مدير المكتبة',
+                'email' => 'library-admin@example.test',
                 'password' => '12345678', // يتشفر تلقائياً بسبب cast('hashed')
                 'role' => UserRole::Admin,
                 'locale' => 'ar',
@@ -33,6 +34,7 @@ class DatabaseSeeder extends Seeder
             ['phone' => '+963900000002'],
             [
                 'name' => 'أحمد المستعير',
+                'email' => 'library-reader@example.test',
                 'password' => '12345678',
                 'locale' => 'ar',
                 'address_text' => 'دمشق - المزة - شارع الفيلات',

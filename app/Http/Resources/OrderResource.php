@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\OrderStatus;
+use App\Models\BabelShipment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,6 +12,7 @@ class OrderResource extends JsonResource
     public function toArray(Request $request): array
     {
         $user = $request->user();
+        $shipment = $this->relationLoaded('babelShipment') ? $this->babelShipment : null;
 
         return [
             'id' => $this->id,
@@ -32,6 +34,9 @@ class OrderResource extends JsonResource
             'latitude' => (float) $this->latitude,
             'longitude' => (float) $this->longitude,
             'notes' => $this->notes,
+            'shipping' => $shipment?->state === BabelShipment::REGISTERED && filled($shipment->awb)
+                ? ['carrier' => 'babel', 'tracking_number' => $shipment->awb, 'status' => $shipment->carrier_status]
+                : null,
             'can_confirm_receipt' => $user ? $this->canConfirmReceiptBy($user) : false,
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
             'timeline' => $this->whenLoaded('histories', function () {

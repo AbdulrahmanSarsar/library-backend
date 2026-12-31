@@ -20,6 +20,7 @@ class BookController extends Controller
         $search = trim((string) $request->input('q', ''));
         $books = Book::with(['author', 'category'])
             ->when($search !== '', fn ($q) => $q->search($search))
+            ->when(in_array($request->input('transaction_type'), ['rent', 'sale'], true), fn ($q) => $q->where('transaction_type', $request->input('transaction_type')))
             ->when($request->filled('category'), fn ($q) => $q->where('category_id', $request->integer('category')))
             ->when($request->input('stock') === 'available', fn ($q) => $q->where('quantity', '>', 0))
             ->when($request->input('stock') === 'low', fn ($q) => $q->whereBetween('quantity', [1, 2]))
@@ -110,7 +111,11 @@ class BookController extends Controller
     {
         DB::transaction(function () use ($book) {
             $book = Book::query()->lockForUpdate()->findOrFail($book->id);
-            $outstanding = $book->orderItems()->whereNull('returned_at')->whereHas('order', fn ($q) => $q->whereIn('status', [OrderStatus::Preparing, OrderStatus::Sent, OrderStatus::Received]))->exists();
+            $outstanding = $book->orderItems()->where(function ($items) {
+                $items->whereHas('order', fn ($q) => $q->whereIn('status', [OrderStatus::Preparing, OrderStatus::Sent]))
+                    ->orWhere(fn ($q) => $q->where('transaction_type', 'rent')->whereNull('returned_at')
+                        ->whereHas('order', fn ($q) => $q->where('status', OrderStatus::Received)));
+            })->exists();
             if ($outstanding) {
                 throw ValidationException::withMessages(['book' => __('messages.book_has_outstanding_orders'),
                 ]);

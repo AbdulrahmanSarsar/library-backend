@@ -70,7 +70,15 @@
                 </div>
 
                 <div>
-                    <label for="book-price" class="block text-sm font-bold mb-2">سعر الاستعارة (ل.س) *</label>
+                    <label for="book-type" class="block text-sm font-bold mb-2">نوع العملية *</label>
+                    <select id="book-type" name="transaction_type" class="field" required>
+                        <option value="rent" @selected(old('transaction_type', $book->transaction_type) === 'rent')>استعارة</option>
+                        <option value="sale" @selected(old('transaction_type', $book->transaction_type) === 'sale')>بيع</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="book-price" class="block text-sm font-bold mb-2">سعر العملية (ل.س) *</label>
                     <input class="field" id="book-price" name="price" type="number" min="0" step="0.01" value="{{ old('price', $book->price) }}" required>
                 </div>
             </div>
@@ -126,7 +134,7 @@ const field = id => document.getElementById(id);
 const preview = () => {
     field('preview-title').textContent = field('book-title-ar').value || field('book-title-en').value || 'اسم الكتاب';
     field('preview-author').textContent = field('book-author').value || 'المؤلف';
-    field('preview-price').textContent = (field('book-price').value || '0') + ' ل.س';
+    field('preview-price').textContent = (field('book-type').value === 'sale' ? 'بيع: ' : 'استعارة: ') + (field('book-price').value || '0') + ' ل.س';
     field('preview-qty').textContent = 'الكمية: ' + (field('book-qty').value || '0');
 };
 field('add-book-form').addEventListener('input', preview);

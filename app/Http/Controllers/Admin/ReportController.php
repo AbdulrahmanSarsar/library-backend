@@ -44,8 +44,12 @@ class ReportController extends Controller
             fputcsv($handle, ['Metric', 'Value'], escape: '\\');
             fputcsv($handle, ['Total Orders', $report['total_orders']], escape: '\\');
             fputcsv($handle, ['Total Books', $report['total_books']], escape: '\\');
+            fputcsv($handle, ['Rental copies sent or received', $report['rental_books']], escape: '\\');
+            fputcsv($handle, ['Sale copies sent or received', $report['sale_books']], escape: '\\');
+            fputcsv($handle, ['Paid rental item value', number_format($report['paid_rent_revenue'], 2, '.', '')], escape: '\\');
+            fputcsv($handle, ['Paid sale item value', number_format($report['paid_sale_revenue'], 2, '.', '')], escape: '\\');
             fputcsv($handle, ['Payments in selected period', number_format((float) $report['paid_revenue'], 2, '.', '')], escape: '\\');
-            fputcsv($handle, ['Unreturned Books', $report['unreturned_books']], escape: '\\');
+            fputcsv($handle, ['Unreturned Rental Books', $report['unreturned_books']], escape: '\\');
 
             fputcsv($handle, [], escape: '\\');
             fputcsv($handle, ['Order Status', 'Count'], escape: '\\');
@@ -54,10 +58,10 @@ class ReportController extends Controller
             }
 
             fputcsv($handle, [], escape: '\\');
-            fputcsv($handle, ['Top Books', 'Quantity'], escape: '\\');
+            fputcsv($handle, ['Top Books', 'Quantity', 'Rental copies', 'Sale copies'], escape: '\\');
             foreach ($report['top_books'] as $row) {
                 $title = $row->book?->title ?? ('#'.$row->book_id);
-                fputcsv($handle, [preg_match('/^[=+@\-\t\r]/u', $title) ? "'".$title : $title, $row->total], escape: '\\');
+                fputcsv($handle, [preg_match('/^[=+@\-\t\r]/u', $title) ? "'".$title : $title, $row->total, $row->rented, $row->sold], escape: '\\');
             }
 
             fputcsv($handle, [], escape: '\\');

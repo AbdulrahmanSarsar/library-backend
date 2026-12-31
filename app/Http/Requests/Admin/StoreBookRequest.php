@@ -30,6 +30,7 @@ class StoreBookRequest extends FormRequest
             'author_name_ar' => ['required', 'string', 'max:120'],
             'author_name_en' => ['nullable', 'string', 'max:120'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'transaction_type' => ['sometimes', 'required', 'in:rent,sale'],
             'quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
             'original_quantity' => [Rule::requiredIf($this->route('book') !== null), 'nullable', 'integer', 'min:0'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99', 'decimal:0,2'],

@@ -27,7 +27,7 @@ class OrderController extends Controller
         ]);
 
         $orders = Order::forUser($request->user())
-            ->with(['items.book.author', 'items.book.category', 'histories'])
+            ->with(['items.book.author', 'items.book.category', 'histories', 'babelShipment'])
             ->when(isset($validated['status']), fn ($q) => $q->status($validated['status']))
             ->latest()
             ->paginate(20);
@@ -52,7 +52,7 @@ class OrderController extends Controller
         return response()->json([
             'success' => true,
             'message' => __('messages.order_placed'),
-            'data' => new OrderResource($order),
+            'data' => new OrderResource($order->loadMissing('babelShipment')),
         ], 201);
     }
 
@@ -60,7 +60,7 @@ class OrderController extends Controller
     {
         Gate::authorize('view', $order);
 
-        $order->load(['items.book.author', 'items.book.category', 'histories']);
+        $order->load(['items.book.author', 'items.book.category', 'histories', 'babelShipment']);
 
         return response()->json([
             'success' => true,
@@ -79,7 +79,7 @@ class OrderController extends Controller
         return response()->json([
             'success' => true,
             'message' => __('messages.order_status_updated'),
-            'data' => new OrderResource($updated),
+            'data' => new OrderResource($updated->loadMissing('babelShipment')),
         ]);
     }
 
@@ -91,7 +91,7 @@ class OrderController extends Controller
         return response()->json([
             'success' => true,
             'message' => __('messages.order_cancelled'),
-            'data' => new OrderResource($updated),
+            'data' => new OrderResource($updated->loadMissing('babelShipment')),
         ]);
     }
 }

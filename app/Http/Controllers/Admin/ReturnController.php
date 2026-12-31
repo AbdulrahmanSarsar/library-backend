@@ -17,6 +17,9 @@ class ReturnController extends Controller
         DB::transaction(function () use ($order, $item) {
             $order = Order::query()->lockForUpdate()->findOrFail($order->id);
             $item = $order->items()->lockForUpdate()->findOrFail($item->id);
+            if (! $item->isRental() || ! $item->return_date) {
+                throw ValidationException::withMessages(['return' => __('messages.sale_cannot_be_returned')]);
+            }
             if ($order->status !== OrderStatus::Received) {
                 throw ValidationException::withMessages(['return' => __('messages.return_not_received')]);
             }

@@ -10,11 +10,14 @@ use App\Events\OrderCancelled;
 use App\Events\OrderPlaced;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\InvalidStatusTransitionException;
+use App\Models\BabelShipment;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\User;
 use App\Notifications\OrderStatusChangedNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 class OrderService
@@ -37,7 +40,7 @@ class OrderService
             $totalPrice = 0.0;
             $preparedItems = [];
 
-            foreach ($items as $item) {
+            foreach ($items as $index => $item) {
                 $bookId = (int) $item['book_id'];
                 $requestedQty = (int) $item['quantity'];
 
@@ -52,6 +55,30 @@ class OrderService
                     throw new InsufficientStockException($book, $requestedQty);
                 }
 
+                // Never trust a type sent by the client. Locking the catalog
+                // before validating protects against a concurrent type edit.
+                $returnDate = $item['return_date'] ?? null;
+                if ($book->transaction_type === 'rent') {
+                    $maxDays = (int) config('library.max_return_days', 30);
+                    $validator = Validator::make(['return_date' => $returnDate], [
+                        'return_date' => ['required', 'date_format:Y-m-d', 'after:today', "before_or_equal:+{$maxDays} days"],
+                    ]);
+                    if ($validator->fails()) {
+                        throw ValidationException::withMessages([
+                            "items.{$index}.return_date" => __('messages.rental_return_date', ['days' => $maxDays]),
+                        ]);
+                    }
+                } elseif ($book->transaction_type === 'sale') {
+                    if ($returnDate !== null && $returnDate !== '') {
+                        throw ValidationException::withMessages([
+                            "items.{$index}.return_date" => __('messages.sale_no_return_date'),
+                        ]);
+                    }
+                    $returnDate = null;
+                } else {
+                    throw new RuntimeException('Invalid catalog transaction type.');
+                }
+
                 $unitPrice = (float) $book->price;
                 $totalPrice += $unitPrice * $requestedQty;
 
@@ -59,7 +86,8 @@ class OrderService
                     'book_id' => $book->id,
                     'quantity' => $requestedQty,
                     'unit_price' => $unitPrice,
-                    'return_date' => $item['return_date'],
+                    'transaction_type' => $book->transaction_type,
+                    'return_date' => $returnDate,
                 ];
             }
 
@@ -121,6 +149,8 @@ class OrderService
                 return $order->load(['items.book.author', 'items.book.category', 'histories']);
             }
 
+            $this->ensureCarrierAllowsMutation($order, $to === OrderStatus::Cancelled);
+
             if (! $from->canTransitionTo($to, $role)) {
                 throw new InvalidStatusTransitionException($from, $to);
             }
@@ -176,6 +206,8 @@ class OrderService
                 return $order->load(['items.book.author', 'items.book.category', 'histories']);
             }
 
+            $this->ensureCarrierAllowsMutation($order, payment: $to);
+
             if ($order->status === OrderStatus::Cancelled && $to === PaymentStatus::Paid) {
                 throw new InvalidStatusTransitionException($order->status, $order->status);
             }
@@ -193,6 +225,24 @@ class OrderService
 
             return $order->fresh(['items.book.author', 'items.book.category', 'histories']);
         });
+    }
+
+    private function ensureCarrierAllowsMutation(Order $order, bool $cancelling = false, ?PaymentStatus $payment = null): void
+    {
+        // The carrier service takes the same order lock before reserving
+        // submission. Reject mutations until an uncertain operation is reconciled.
+        $shipment = BabelShipment::query()->where('order_id', $order->id)->first();
+        $state = $shipment?->state;
+        if (in_array($state, [BabelShipment::SUBMITTING, BabelShipment::UNCERTAIN], true)) {
+            throw ValidationException::withMessages(['babel' => __('messages.babel_reconciliation_required')]);
+        }
+        if ($cancelling && $state === BabelShipment::REGISTERED) {
+            throw ValidationException::withMessages(['babel' => __('messages.babel_cancel_reconciliation_required')]);
+        }
+        if ($payment === PaymentStatus::Paid && $state === BabelShipment::REGISTERED &&
+            (float) $shipment->cod_amount > 0 && $order->status !== OrderStatus::Received) {
+            throw ValidationException::withMessages(['babel' => __('messages.babel_cod_reconciliation_required')]);
+        }
     }
 
     private function deductStock(Order $order): void

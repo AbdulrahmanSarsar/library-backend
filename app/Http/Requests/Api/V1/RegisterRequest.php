@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest
@@ -16,6 +17,10 @@ class RegisterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => User::normalizeEmail($this->input('email'))]);
+        }
+
         if ($this->has('phone')) {
             $phone = preg_replace('/[^0-9+]/', '', (string) $this->input('phone'));
 
@@ -40,6 +45,7 @@ class RegisterRequest extends FormRequest
                 'regex:/^(09[0-9]{8}|\+9639[0-9]{8})$/',
                 'unique:users,phone',
             ],
+            'email' => ['required', 'string', 'email:rfc', 'max:254', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'max:16', 'confirmed'],
             'locale' => ['sometimes', 'in:ar,en'],
         ];
