@@ -20,8 +20,7 @@ class SearchController extends Controller
 
         $locale = $request->header('Accept-Language', 'ar');
         $term = $validated['q'];
-        // Favorites remain on-device until the backend feature is implemented.
-        $favoriteIds = [];
+        $favoriteIds = FavoriteController::ids($request);
 
         $categories = Category::withCount([
             'books as books_count' => fn ($q) => $q->where('quantity', '>', 0),
@@ -46,6 +45,6 @@ class SearchController extends Controller
                 'categories' => $categories,
                 'books' => $books,
             ],
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 }

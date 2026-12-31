@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BookController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\EmailAuthController;
+use App\Http\Controllers\Api\V1\FavoriteController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
@@ -60,6 +61,10 @@ Route::prefix('v1')->middleware(['force.json', 'locale'])->group(function () {
         // favorites, favorites/{book} (POST, DELETE)
         // notifications, notifications/unread-count, notifications/{id}/read, notifications/read-all
         // stats
+
+        Route::get('favorites', [FavoriteController::class, 'index']);
+        Route::post('favorites/{book}', [FavoriteController::class, 'store']);
+        Route::delete('favorites/{book}', [FavoriteController::class, 'destroy']);
 
         // B3 & B4: Orders
         Route::get('orders', [OrderController::class, 'index']);
