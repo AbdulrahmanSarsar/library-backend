@@ -15,7 +15,6 @@ class StoreOrderRequest extends FormRequest
 
     public function rules(): array
     {
-        $maxDays = config('library.max_return_days', 30);
         $maxItems = config('library.max_items_per_order', 10);
         $maxCopies = config('library.max_copies_per_book', 3);
 
@@ -28,7 +27,8 @@ class StoreOrderRequest extends FormRequest
                 Rule::exists('books', 'id')->whereNull('deleted_at'),
             ],
             'items.*.quantity' => ['required', 'integer', "between:1,{$maxCopies}"],
-            'items.*.return_date' => ['required', 'date', 'after:today', "before_or_equal:+{$maxDays} days"],
+            // The locked book record determines whether a date is required or prohibited.
+            'items.*.return_date' => ['nullable', 'date_format:Y-m-d'],
             'address_text' => ['required', 'string', 'max:255'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],

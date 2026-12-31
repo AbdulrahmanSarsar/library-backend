@@ -24,6 +24,7 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'phone',
+        'email',
         'password',
         'locale',
         'avatar_path',
@@ -53,11 +54,26 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
+            'email_verified_at' => 'datetime',
             'role' => UserRole::class,
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
 
         ];
+    }
+
+    public static function normalizeEmail(string $email): string
+    {
+        return mb_strtolower(trim($email));
+    }
+
+    public function setEmailAttribute(?string $email): void
+    {
+        $normalized = $email === null ? null : self::normalizeEmail($email);
+        if (($this->attributes['email'] ?? null) !== $normalized) {
+            $this->attributes['email_verified_at'] = null;
+        }
+        $this->attributes['email'] = $normalized;
     }
 
     public function routeNotificationForFcm(): ?string

@@ -9,6 +9,7 @@ use App\Http\Requests\Api\V1\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Support\ApiResponse;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,12 +20,23 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): JsonResponse
     {
         $data = $request->validated();
-        $user = User::create([
-            'name' => $data['name'],
-            'phone' => $data['phone'],
-            'password' => $data['password'],
-            'locale' => $data['locale'] ?? app()->getLocale(),
-        ]);
+        try {
+            $user = User::create([
+                'name' => $data['name'],
+                'phone' => $data['phone'],
+                'email' => $data['email'],
+                'password' => $data['password'],
+                'locale' => $data['locale'] ?? app()->getLocale(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent registration may claim the same phone/email after validation.
+            return ApiResponse::error(__('The given data was invalid.'), 422, 'validation_failed', [
+                'email' => [__('email_otp.registration_conflict')],
+            ]);
+        }
+
+        // Registration remains usable when SMTP delivery is unavailable. Verification is
+        // explicitly initiated from profile/email/request using the customer's password.
 
         return $this->authenticated($request, $user, 201);
     }

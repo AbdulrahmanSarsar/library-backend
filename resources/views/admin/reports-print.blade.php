@@ -30,8 +30,11 @@
         <p>
             الطلبات: {{ $count }}
             · النسخ: {{ $quantity }}
-            · المستلمة غير المرجعة: {{ $unreturned_books ?? 0 }}
+            · الاستعارات المستلمة غير المرجعة: {{ $unreturned_books ?? 0 }}
         </p>
+
+        <p>نسخ الاستعارة المرسلة أو المستلمة: {{ $rental_books }} · نسخ البيع المرسلة أو المستلمة: {{ $sale_books }}</p>
+        <p>قيمة بنود الاستعارة المدفوعة: {{ number_format($paid_rent_revenue, 2) }} ل.س · قيمة بنود البيع المدفوعة: {{ number_format($paid_sale_revenue, 2) }} ل.س</p>
 
         <table class="admin-table">
             <thead>
@@ -50,23 +53,23 @@
             </tbody>
         </table>
 
-        <h2 class="font-bold">الأكثر استعارة</h2>
+        <h2 class="font-bold">الأكثر طلباً</h2>
         <table class="admin-table">
             <thead>
                 <tr>
                     <th>الكتاب</th>
-                    <th>النسخ</th>
+                    <th>نسخ الاستعارة</th><th>نسخ البيع</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($top as $item)
                     <tr>
                         <td>{{ $item->book?->title ?? ('#' . $item->book_id) }}</td>
-                        <td>{{ $item->total }}</td>
+                        <td>{{ $item->rented }}</td><td>{{ $item->sold }}</td>
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="2">لا توجد بيانات</td>
+                        <td colspan="3">لا توجد بيانات</td>
                     </tr>
                 @endforelse
             </tbody>

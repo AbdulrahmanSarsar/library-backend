@@ -132,6 +132,56 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /auth/password/forgot:
+    post:
+      tags: [Auth]
+      operationId: forgotPasswordByEmail
+      summary: Request a password recovery code by email
+      security: []
+      description: Accepted responses are generic. Only verified account emails can receive a recovery code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        '202':
+          description: Accepted; the response does not confirm account existence or delivery.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: Email verification is unavailable.
+
+  /auth/password/reset:
+    post:
+      tags: [Auth]
+      operationId: resetPasswordByEmail
+      summary: Consume an email verification code and reset password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code, password, password_confirmation]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+                password: { type: string, minLength: 8, maxLength: 16 }
+                password_confirmation: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/EmptyOk' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /auth/logout:
     post:
       tags: [Auth]
@@ -236,6 +286,63 @@ paths:
         '200': { $ref: '#/components/responses/EmptyOk' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationError' }
+
+  /profile/email/request:
+    post:
+      tags: [Profile]
+      operationId: requestEmailVerification
+      summary: Request a verification code to add or verify an account email
+      description: Requires the current password. The current email is not replaced before code verification.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '202':
+          description: Verification requested.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Envelope' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: Email verification is unavailable.
+
+  /profile/email/confirm:
+    post:
+      tags: [Profile]
+      operationId: confirmEmailVerification
+      summary: Verify email ownership and save the email to the account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: '^[0-9]{6}$' }
+      responses:
+        '200':
+          description: Verified account email.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - properties:
+                      data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /profile/fcm-token:
     post:
@@ -807,9 +914,10 @@ components:
 
     RegisterRequest:
       type: object
-      required: [name, phone, password, password_confirmation]
+      required: [name, phone, email, password, password_confirmation]
       properties:
         name: { type: string, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
         phone: { type: string, pattern: '^09\d{8}$', example: '0991234567' }
         password: { type: string, minLength: 8 }
         password_confirmation: { type: string }
@@ -834,11 +942,13 @@ components:
 
     User:
       type: object
-      required: [id, name, phone, locale, avatar_url, address]
+      required: [id, name, phone, email, email_verified, locale, avatar_url, address]
       properties:
         id: { type: integer }
         name: { type: string }
         phone: { type: string, description: Normalized international form., example: '+963991234567' }
+        email: { type: [string, 'null'], format: email, description: Null for legacy accounts until verified addition. }
+        email_verified: { type: boolean }
         locale: { $ref: '#/components/schemas/Locale' }
         avatar_url: { type: [string, 'null'], format: uri }
         address: { $ref: '#/components/schemas/Address' }
@@ -902,12 +1012,13 @@ components:
 
     Book:
       type: object
-      required: [id, title, description, price, quantity, is_available, cover_url, is_favorite, author, category]
+      required: [id, title, description, transaction_type, price, quantity, is_available, cover_url, is_favorite, author, category]
       properties:
         id: { type: integer }
         title: { type: string }
         description: { type: string }
-        price: { type: number, description: Borrowing price per copy. }
+        transaction_type: { type: string, enum: [rent, sale] }
+        price: { type: number, description: Rental or sale price per copy based on transaction_type. }
         quantity: { type: integer, minimum: 0, description: Copies available now. }
         is_available: { type: boolean }
         cover_url: { type: [string, 'null'], format: uri }
@@ -918,6 +1029,7 @@ components:
         id: 12
         title: رجال في الشمس
         description: ...
+        transaction_type: rent
         price: 2500
         quantity: 4
         is_available: true
@@ -941,11 +1053,11 @@ components:
 
     StoreOrderItem:
       type: object
-      required: [book_id, quantity, return_date]
+      required: [book_id, quantity]
       properties:
         book_id: { type: integer, description: Distinct within one order. }
         quantity: { type: integer, minimum: 1, maximum: 3 }
-        return_date: { type: string, format: date, description: 'After today and at most 30 days ahead (config library.max_return_days).' }
+        return_date: { type: [string, 'null'], format: date, description: 'Required for rent, after today and at most 30 days ahead. Omit or null for sale.' }
 
     StoreOrderRequest:
       type: object
@@ -967,15 +1079,16 @@ components:
 
     OrderItem:
       type: object
-      required: [id, book, quantity, unit_price, return_date, returned_at, days_left]
+      required: [id, book, quantity, unit_price, transaction_type, return_date, returned_at, days_left]
       properties:
         id: { type: integer }
         book: { $ref: '#/components/schemas/Book' }
         quantity: { type: integer }
         unit_price: { type: number, description: Price at order time. }
-        return_date: { type: string, format: date }
+        transaction_type: { type: string, enum: [rent, sale], description: Immutable order-time type. }
+        return_date: { type: [string, 'null'], format: date }
         returned_at: { type: [string, 'null'], format: date-time }
-        days_left: { type: integer, description: Negative when overdue. }
+        days_left: { type: [integer, 'null'], description: Negative when overdue and null for a sale. }
 
     TimelineEntry:
       type: object
@@ -1011,6 +1124,14 @@ components:
         latitude: { type: number }
         longitude: { type: number }
         notes: { type: [string, 'null'] }
+        shipping:
+          type: [object, 'null']
+          description: Present only for a registered carrier shipment; null until a confirmed tracking number exists.
+          required: [carrier, tracking_number, status]
+          properties:
+            carrier: { type: string, enum: [babel] }
+            tracking_number: { type: string }
+            status: { type: [string, 'null'] }
         can_confirm_receipt: { type: boolean, description: Computed by the server; the app only shows or hides the button. }
         items:
           type: array

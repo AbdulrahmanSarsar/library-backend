@@ -33,6 +33,7 @@ case "${1:-release}" in
     "$PHP" artisan optimize
     [ -e public/storage ] || "$PHP" artisan storage:link
     "$PHP" artisan up
+    "$PHP" artisan library:integrations || echo "Integration readiness check unavailable"
     echo "Released $(cat VERSION 2>/dev/null || echo unknown)"
     ;;
   php-path)

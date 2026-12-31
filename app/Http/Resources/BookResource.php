@@ -27,6 +27,7 @@ class BookResource extends JsonResource
             'title' => $this->locale === 'en' ? ($this->title_en ?: $this->title) : $this->title,
             'description' => $this->locale === 'en' ? ($this->description_en ?: $this->description) : $this->description,
             'price' => (float) $this->price,
+            'transaction_type' => $this->transaction_type,
             'quantity' => (int) $this->quantity,
             'is_available' => $this->quantity > 0,
             'cover_url' => $this->cover_path ? asset('storage/'.$this->cover_path) : null,

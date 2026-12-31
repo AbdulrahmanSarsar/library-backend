@@ -16,8 +16,9 @@ class OrderItemResource extends JsonResource
             'book' => $this->book ? (new BookResource($this->book))->withContext($locale)->resolve($request) : null,
             'quantity' => (int) $this->quantity,
             'unit_price' => (int) $this->unit_price,
-            'return_date' => $this->return_date?->toDateString(),
-            'returned_at' => $this->returned_at?->toIso8601String(),
+            'transaction_type' => $this->transaction_type,
+            'return_date' => $this->isRental() ? $this->return_date?->toDateString() : null,
+            'returned_at' => $this->isRental() ? $this->returned_at?->toIso8601String() : null,
             'days_left' => $this->daysLeft(),
         ];
     }

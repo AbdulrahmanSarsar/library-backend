@@ -14,15 +14,18 @@ class AuthFlowTest extends TestCase
     public function test_registration_login_and_token_revocation_use_the_documented_contract(): void
     {
         $credentials = ['phone' => '0991234567', 'password' => 'test-password'];
-        $fields = ['id', 'name', 'phone', 'locale', 'avatar_url', 'address'];
+        $fields = ['id', 'name', 'phone', 'email', 'email_verified', 'locale', 'avatar_url', 'address'];
 
         $this->postJson('/api/v1/auth/register', $credentials + [
             'name' => 'Library Reader',
+            'email' => ' Reader@Example.Test ',
             'password_confirmation' => $credentials['password'],
             'locale' => 'en',
         ])->assertCreated()
             ->assertJsonStructure(['success', 'message', 'data' => ['user' => $fields, 'token']])
-            ->assertJsonPath('data.user.locale', 'en');
+            ->assertJsonPath('data.user.locale', 'en')
+            ->assertJsonPath('data.user.email', 'reader@example.test')
+            ->assertJsonPath('data.user.email_verified', false);
 
         $this->postJson('/api/v1/auth/login', array_replace($credentials, ['password' => 'incorrect']))
             ->assertUnauthorized()

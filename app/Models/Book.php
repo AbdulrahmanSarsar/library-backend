@@ -22,6 +22,7 @@ class Book extends Model
         'description', 'description_ar', 'description_en',
         'price',
         'quantity',
+        'transaction_type',
         'cover_path',
         'isbn',
         'publish_year',
@@ -35,6 +36,13 @@ class Book extends Model
     protected function descriptionAr(): Attribute
     {
         return Attribute::make(get: fn () => $this->attributes['description'] ?? null, set: fn ($value) => ['description' => $value]);
+    }
+
+    protected function transactionType(): Attribute
+    {
+        // Keep the accessor default on unsaved instances without causing
+        // pre-feature historical seed migrations to insert a missing column.
+        return Attribute::get(fn (?string $value) => $value ?? 'rent');
     }
 
     protected function casts(): array

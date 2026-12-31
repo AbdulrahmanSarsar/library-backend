@@ -18,6 +18,12 @@ return [
 
     'firebase' => ['credentials' => env('FIREBASE_CREDENTIALS')],
 
+    'babel' => [
+        'enabled' => env('BABEL_ENABLED', false),
+        'username' => env('BABEL_USERNAME'),
+        'password' => env('BABEL_PASSWORD'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

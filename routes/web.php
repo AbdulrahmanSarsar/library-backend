@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountDeletionController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\BabelShipmentController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\CatalogController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -30,6 +31,8 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::patch('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
+    Route::post('/orders/{order}/babel-shipment', [BabelShipmentController::class, 'store'])->middleware('throttle:5,1')->name('orders.babel.store');
+    Route::post('/orders/{order}/babel-shipment/track', [BabelShipmentController::class, 'track'])->middleware('throttle:10,1')->name('orders.babel.track');
     Route::patch('/orders/{order}/items/{item}/return', [ReturnController::class, 'update'])->name('orders.return');
     Route::resource('books', BookController::class);
     Route::get('/categories-authors', [CatalogController::class, 'index'])->name('catalog');
