@@ -13,7 +13,7 @@ return [
     ],
     'payment_method' => [
         'cash_on_delivery' => 'Cash on Delivery',
-        'card' => 'Card',
-        'e_wallet' => 'E-Wallet',
+        'card' => 'Card (simulation)',
+        'e_wallet' => 'E-Wallet (simulation)',
     ],
 ];

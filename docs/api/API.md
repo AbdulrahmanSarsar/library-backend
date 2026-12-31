@@ -273,8 +273,6 @@ preparing (قيد التحضير) ──صاحب المكتبة──▶ sent (�
   "latitude": 33.5021,
   "longitude": 36.2543,
   "payment_method": "card",
-  "card_holder": "Sara A.",
-  "card_last4": "4821",
   "notes": null
 }
 ```
@@ -285,8 +283,7 @@ preparing (قيد التحضير) ──صاحب المكتبة──▶ sent (�
 | `quantity` | من 1 لـ 3 |
 | `return_date` | بعد اليوم، وبحد أقصى بعد 30 يوم |
 | `payment_method` | `cash_on_delivery` أو `card` أو `e_wallet` |
-| `card_holder` + `card_last4` | بس مع `card`. ابعت آخر 4 أرقام بس، وأبداً ما تبعت رقم البطاقة كامل |
-| `wallet_number` | بس مع `e_wallet`، وبالشكل `09xxxxxxxx` |
+| البطاقة والمحفظة | محاكاة فقط؛ لا تُرسل أي معلومات بطاقة أو محفظة. تبقى حالة الدفع غير مدفوع حتى تأكيد الإدارة. |
 | `notes` | اختياري، وبحد أقصى 500 حرف |
 
 **بيرجع `201`:** [الطلب](#الطلب-order) بحالة `preparing`. بعدها فضّي السلة.

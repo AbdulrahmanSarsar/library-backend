@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Enums\UserRole;
 use App\Models\Author;
 use App\Models\Book;
@@ -11,6 +12,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Services\OrderService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -47,7 +49,21 @@ class OrderFlowTest extends TestCase
 
         $order = Order::findOrFail($first->json('data.id'));
         $staleCopy = Order::findOrFail($order->id);
-        $this->assertSame(str_repeat('a', 80).' - ****1234', $order->payment_reference);
+        $this->assertSame('simulation', $order->payment_reference);
+        $this->assertSame(PaymentStatus::Unpaid, $order->payment_status);
+
+        foreach (['card', 'e_wallet'] as $method) {
+            $simulated = $this->postJson('/api/v1/orders', array_merge(Arr::except($payload, ['card_holder', 'card_last4']), ['payment_method' => $method]))
+                ->assertCreated()
+                ->assertJsonPath('data.payment_status.value', 'unpaid')
+                ->assertJsonPath('data.payment_method.value', $method);
+            $simulatedOrder = Order::findOrFail($simulated->json('data.id'));
+            $this->assertSame('simulation', $simulatedOrder->payment_reference);
+            Sanctum::actingAs($admin);
+            app(OrderService::class)->changePaymentStatus($simulatedOrder, PaymentStatus::Paid, $admin);
+            $this->assertSame(PaymentStatus::Paid, $simulatedOrder->fresh()->payment_status);
+            Sanctum::actingAs($customer);
+        }
 
         Sanctum::actingAs($admin);
         $this->patchJson("/api/v1/orders/{$order->id}/status", ['status' => 'sent'])
