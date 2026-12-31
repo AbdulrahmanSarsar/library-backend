@@ -31,8 +31,7 @@ class BookController extends Controller
         };
 
         $books = $query->paginate(20);
-        // Favorites remain on-device until the backend feature is implemented.
-        $favoriteIds = [];
+        $favoriteIds = FavoriteController::ids($request);
 
         return response()->json([
             'success' => true,
@@ -44,20 +43,19 @@ class BookController extends Controller
                 'per_page' => $books->perPage(),
                 'total' => $books->total(),
             ],
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function show(Request $request, int $id): JsonResponse
     {
         $locale = $request->header('Accept-Language', 'ar');
         $book = Book::with(['author:id,name,name_en', 'category:id,name_ar,name_en'])->findOrFail($id);
-        // Favorites remain on-device until the backend feature is implemented.
-        $favoriteIds = [];
+        $favoriteIds = FavoriteController::ids($request);
 
         return response()->json([
             'success' => true,
             'message' => '',
             'data' => (new BookResource($book))->withContext($locale, $favoriteIds),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 }

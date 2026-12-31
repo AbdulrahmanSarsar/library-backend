@@ -50,8 +50,7 @@ class CategoryController extends Controller
         };
 
         $books = $query->paginate(20);
-        // Favorites remain on-device until the backend feature is implemented.
-        $favoriteIds = [];
+        $favoriteIds = FavoriteController::ids($request);
 
         return response()->json([
             'success' => true,
@@ -63,6 +62,6 @@ class CategoryController extends Controller
                 'per_page' => $books->perPage(),
                 'total' => $books->total(),
             ],
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 }

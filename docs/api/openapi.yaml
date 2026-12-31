@@ -386,6 +386,9 @@ paths:
     get:
       tags: [Catalog]
       operationId: listCategoryBooks
+      security:
+        - {}
+        - bearerAuth: []
       summary: Books of one category (M4)
       parameters:
         - $ref: '#/components/parameters/CategoryId'
@@ -404,6 +407,9 @@ paths:
     get:
       tags: [Catalog]
       operationId: listBooks
+      security:
+        - {}
+        - bearerAuth: []
       summary: Book list with filters
       parameters:
         - name: q
@@ -429,6 +435,9 @@ paths:
     get:
       tags: [Catalog]
       operationId: getBook
+      security:
+        - {}
+        - bearerAuth: []
       summary: Book details (B2)
       parameters:
         - $ref: '#/components/parameters/BookId'
@@ -449,6 +458,9 @@ paths:
     get:
       tags: [Catalog]
       operationId: search
+      security:
+        - {}
+        - bearerAuth: []
       summary: Search categories and books by name (B1)
       parameters:
         - name: q
