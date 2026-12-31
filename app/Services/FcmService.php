@@ -29,12 +29,7 @@ class FcmService
                 ->withServiceAccount($path)
                 ->createMessaging();
 
-            // FCM يقبل القيم النصية فقط داخل data
-            $stringData = array_map(fn ($value) => (string) $value, $data);
-
-            $message = CloudMessage::withTarget('token', $token)
-                ->withNotification(FirebaseNotification::create($title, $body))
-                ->withData($stringData);
+            $message = $this->buildMessage($token, $title, $body, $data);
 
             $messaging->send($message);
 
@@ -44,5 +39,13 @@ class FcmService
 
             return false;
         }
+    }
+
+    public function buildMessage(string $token, string $title, string $body, array $data = []): CloudMessage
+    {
+        return CloudMessage::new()
+            ->toToken($token)
+            ->withNotification(FirebaseNotification::create($title, $body))
+            ->withData(array_map(fn ($value) => (string) $value, $data));
     }
 }
