@@ -98,7 +98,7 @@ class OrderService
                 'status' => OrderStatus::Preparing,
                 'payment_status' => PaymentStatus::Unpaid,
                 'payment_method' => $method,
-                'payment_reference' => $this->resolvePaymentReference($method, $data),
+                'payment_reference' => $this->resolvePaymentReference($method),
                 'total_price' => $totalPrice,
                 'address_text' => $data['address_text'],
                 'latitude' => $data['latitude'],
@@ -279,11 +279,10 @@ class OrderService
         }
     }
 
-    private function resolvePaymentReference(PaymentMethod $method, array $data): ?string
+    private function resolvePaymentReference(PaymentMethod $method): ?string
     {
         return match ($method) {// هي النسخة الاحدث من السويتش
-            PaymentMethod::Card => ($data['card_holder'] ?? '').' - ****'.($data['card_last4'] ?? ''),
-            PaymentMethod::EWallet => $data['wallet_number'] ?? null,
+            PaymentMethod::Card, PaymentMethod::EWallet => 'simulation',
             PaymentMethod::CashOnDelivery => null,
         };
     }

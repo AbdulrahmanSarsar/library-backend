@@ -33,9 +33,9 @@ class StoreOrderRequest extends FormRequest
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
             'payment_method' => ['required', Rule::enum(PaymentMethod::class)],
-            'card_holder' => ['required_if:payment_method,card', 'nullable', 'string', 'max:80'],
-            'card_last4' => ['required_if:payment_method,card', 'nullable', 'digits:4'],
-            'wallet_number' => ['required_if:payment_method,e_wallet', 'nullable', 'regex:/^09\d{8}$/'],
+            'card_holder' => ['nullable', 'string', 'max:80'],
+            'card_last4' => ['nullable', 'digits:4'],
+            'wallet_number' => ['nullable', 'regex:/^09\d{8}$/'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }
